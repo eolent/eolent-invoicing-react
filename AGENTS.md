@@ -1,0 +1,58 @@
+# AGENTS.md
+
+Guidance for AI coding agents (and humans) working in this repository.
+
+## What this repository is
+
+The React implementation of the **Invoicing** add-on module of Eolent (hub [ADR 0013](https://github.com/eolent/eolent/blob/main/docs/adr/0013-add-on-modules.md)): one npm package, `@eolent/invoicing`. The specification lives in the hub, [eolent/eolent](https://github.com/eolent/eolent): the PRD `docs/prd/invoicing.md`, the frontend conventions (ADR 0010) and the other ADRs. The backend is [eolent-invoicing-dotnet](https://github.com/eolent/eolent-invoicing-dotnet). The kit the screens are built on (`@eolent/api-client`, `core`, `shell`, `ui`) is [eolent-react](https://github.com/eolent/eolent-react); its `AGENTS.md` describes the kit and the rules the module's screens follow (the sections "The Parties screens" and "The Invoicing screens": the browser computes no money, and the totals are the backend's preview).
+
+## Layout
+
+```
+package.json                  root scripts and the pinned tools (private, never published)
+pnpm-workspace.yaml           workspace: packages/*
+tsconfig.base.json            shared strict compiler options
+eslint.config.js, vitest.config.ts, .prettierrc.json
+allowed-licenses.json         licences ADR 0005 allows; used by the CI licence scan
+scripts/                      build, pack check, consumer test, licence scan, release gate, API refresh
+tests/                        repository-level tests: the messages of the module, the README coverage, the licence helpers
+packages/invoicing/             the package
+  openapi/invoicing.v1.json     the copy of eolent-invoicing-dotnet's golden OpenAPI description (openapi/invoicing.v1.json: Invoicing and Parties)
+  scripts/generate.ts         generates src/generated from it
+  src/api.ts                  createInvoicingClient and the InvoicingClient type
+  src/generated/              generated, never edited
+```
+
+## The kit and the backend
+
+- The kit is a **peer dependency** (`>=0.2.0-alpha.1 <0.3.0`): an application has one copy of the kit and of its React contexts (access, tenant, the shell), and the screens must use that one. The devDependencies pin the kit release the package is built and tested against. A version of `@eolent/invoicing` supports one kit minor while the major version is `0`.
+- Something the screens need from the kit is a change in eolent-react first, released, then taken here by raising the devDependencies (and the peer range when the minor changes).
+- **The API types** come from `packages/invoicing/openapi/invoicing.v1.json`, a verbatim copy of `openapi/invoicing.v1.json` of eolent-invoicing-dotnet at the release of the same version. Take a newer one with `pnpm api:refresh <path or URL>`, then `pnpm api:generate`, and commit both. `pnpm api:check` (in CI) fails when the generated files are not what the description generates.
+- The .NET and the React implementation are released together with the same version, so the hub's module catalog can name one version for both.
+
+## Checks before proposing a change
+
+```bash
+pnpm install
+pnpm check            # typecheck, lint, format check, generated API types, tests
+pnpm scan:licences    # runtime dependency licences
+pnpm check:packages && pnpm check:consumer   # the package as it will be published, installed with the kit from npm
+```
+
+CI runs the same on every pull request (`check`, `packages`, `licences`, and `DCO sign-off`). Releases: [`docs/releasing.md`](docs/releasing.md).
+
+## Rules
+
+1. TypeScript strict. Do not weaken `tsconfig.base.json` or add `any`, `@ts-ignore` or eslint-disable comments to make a check pass.
+2. Package versions are exact (`save-exact`), and `pnpm-lock.yaml` is committed. CI installs with `--frozen-lockfile`.
+3. A new runtime dependency must be permissive (ADR 0005); the `licences` check fails on a licence that is not in `allowed-licenses.json`. Prefer what the kit already provides.
+4. The README of the package is its API reference for an agent: every export has a bullet under its entry point's heading, and `tests/readme-coverage.test.ts` fails otherwise.
+5. A change to the package has an entry under `Unreleased` in `packages/invoicing/CHANGELOG.md`.
+6. Every record has its own address (hub ADR-0010-R1): `/invoices` and `/invoices/:id` are one component with `useSelectedRecord`.
+7. Sign off every commit (`git commit -s`); the DCO check rejects unsigned commits.
+8. Never commit secrets, credentials, tokens or personal data. Sample data uses invented names and the domains `example.com`, `*.example` and `*.test`.
+9. This repository is public: no customer, employer, internal project or private repository is named, and no path of a machine.
+
+## Standards
+
+ReviewBot holds pull requests here to the rules the hub generates from its ADRs; see the comments of [`.reviewbot.yaml`](.reviewbot.yaml).

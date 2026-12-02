@@ -1,0 +1,42 @@
+{
+  "name": "eolent-invoicing-react",
+  "private": true,
+  "description": "The Invoicing add-on module of Eolent for React: the pnpm repository of the @eolent/invoicing npm package.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/eolent/eolent-invoicing-react.git"
+  },
+  "packageManager": "pnpm@10.29.2",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "type": "module",
+  "scripts": {
+    "build": "pnpm -r --if-present run build",
+    "typecheck": "tsc --noEmit -p tsconfig.json && pnpm -r run typecheck",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm api:check && pnpm test",
+    "scan:licences": "node scripts/check-licenses.ts",
+    "api:generate": "pnpm --filter @eolent/invoicing run generate",
+    "api:check": "pnpm --filter @eolent/invoicing run check:generated",
+    "api:refresh": "node scripts/refresh-api-spec.ts",
+    "check:packages": "pnpm build && node scripts/check-packages.ts",
+    "check:consumer": "node scripts/consumer-smoke.ts artifacts"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "0.18.5",
+    "@eolent/shell": "0.2.0-alpha.1",
+    "@eslint/js": "10.0.1",
+    "@types/node": "26.6.6",
+    "eslint": "10.15.0",
+    "prettier": "3.10.1",
+    "publint": "0.3.25",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.73.0",
+    "vitest": "5.1.1"
+  }
+}

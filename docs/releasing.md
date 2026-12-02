@@ -1,0 +1,17 @@
+# Releasing
+
+`@eolent/invoicing` is released from this repository, together with the .NET module (eolent-invoicing-dotnet) and with the same version (hub ADR 0013). The release workflow (`.github/workflows/release.yml`) is the kit's ([eolent-react `docs/releasing.md`](https://github.com/eolent/eolent-react/blob/main/docs/releasing.md)) for one package: on a `v*` tag it checks the version against the tag and the trademark gate (only `X.Y.Z-alpha.N` until `TRADEMARK_CLEARED` is set), builds, tests, packs and checks the tarball, installs it with the kit from npm, writes the SBOM and attests the tarball; it publishes only when `PUBLISH_ENABLED` is `true` and the maintainer approves the `release` environment. A prerelease goes to the dist-tag `next`.
+
+## One-time setup (the maintainer)
+
+1. npmjs.com, `@eolent/invoicing`, Settings, Trusted Publisher: GitHub Actions, organisation `eolent`, repository `eolent-invoicing-react`, workflow `release.yml`, environment `release` (it replaces the trusted publisher of eolent-react, which published `0.1.0-alpha.1`; a version is published from one repository only).
+2. GitHub, repository settings: the environment `release` with the maintainer as required reviewer, and the repository variable `PUBLISH_ENABLED` set to `true`.
+3. ReviewBot: register the repository in the gate of the project.
+
+## To release
+
+1. Release the .NET module of the same version first (eolent-invoicing-dotnet), so the golden description is final.
+2. In a pull request: the `version` in `packages/invoicing/package.json`, the `Unreleased` entries of `packages/invoicing/CHANGELOG.md` moved into a section of the version, the copy of the description (`pnpm api:refresh` from the .NET release, `pnpm api:generate`), the kit's devDependencies and peer range if the kit moved. All checks green.
+3. Tag the merge commit `vX.Y.Z-alpha.N` once CI is green on it, and push the tag. The tag must equal the version, or the workflow stops.
+4. Approve the `release` environment.
+5. Add or update the module's entry in the hub's `modules/catalog.json`.

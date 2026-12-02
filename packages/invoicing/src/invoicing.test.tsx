@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, renderHook, screen, waitFor, within } from 
 import type { BoundFunctions, queries } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@eolent/api-client";
-import type { ErpClient } from "@eolent/api-client/erp";
+import type { InvoicingClient } from "./api.ts";
 import { createAccess, createModuleRegistry } from "@eolent/core";
 import { AccessProvider } from "@eolent/core/react";
 import { I18nProvider, ToastProvider, createTranslator, shellMessages } from "@eolent/shell";
@@ -65,7 +65,7 @@ const problem = (status: number, code: string): ApiError =>
 
 /** A client that answers from a table of `METHOD path` to a function, and records every call. */
 function fakeClient(answers: Record<string, (options: Record<string, unknown> | undefined) => unknown>): {
-  client: ErpClient;
+  client: InvoicingClient;
   calls: Call[];
 } {
   const calls: Call[] = [];
@@ -90,13 +90,13 @@ function fakeClient(answers: Record<string, (options: Record<string, unknown> | 
       put: on("PUT"),
       patch: on("PATCH"),
       delete: on("DELETE"),
-    } as unknown as ErpClient,
+    } as unknown as InvoicingClient,
     calls,
   };
 }
 
 function Wrapper(props: {
-  readonly client: ErpClient;
+  readonly client: InvoicingClient;
   readonly permissions: readonly string[];
   readonly culture?: string;
   readonly children: ReactNode;

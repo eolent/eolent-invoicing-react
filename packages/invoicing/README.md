@@ -2,25 +2,42 @@
 
 The screens of the Invoicing module: sellers with their number series and bank accounts, tax rates, units, products, customer groups, price lists, the invoicing settings of a customer and the sales invoices. It is a frontend module for the Eolent shell: routes, menu entries, the permissions of the backend manifest, and texts in English and Czech.
 
-Part of [Eolent](https://github.com/eolent/eolent), the open-source modular framework for multi-tenant business applications. This package is released together with the other `@eolent/*` packages, with one version.
+An add-on module of [Eolent](https://github.com/eolent/eolent), the open-source modular framework for multi-tenant business applications (hub ADR 0013). It is released from its own repository, together with the .NET module of the same name ([eolent-invoicing-dotnet](https://github.com/eolent/eolent-invoicing-dotnet)) and with the same version. It is built on the kit (`@eolent/api-client`, `@eolent/core`, `@eolent/shell`, `@eolent/ui`), which it takes as peer dependencies at the same minor version: `0.2.x` of this package works with a `0.2` kit and a `0.2` backend.
 
 ```bash
 npm install @eolent/invoicing
 ```
 
-```tsx
-import { InvoicingClientProvider, invoicingMessages, invoicingModule } from "@eolent/invoicing";
+The backend needs the Invoicing module and the Parties module it depends on (`Eolent.Invoicing` and `Eolent.Parties` on nuget.org).
 
+```tsx
+import {
+  createInvoicingClient,
+  InvoicingClientProvider,
+  invoicingMessages,
+  invoicingModule,
+} from "@eolent/invoicing";
+
+const invoicingClient = createInvoicingClient({
+  baseUrl: "https://api.example.com",
+  getToken: () => session.getToken(),
+}); // the options of createClient of @eolent/api-client
 registry.register(invoicingModule());
 catalog.register("invoicing", invoicingMessages);
-// <InvoicingClientProvider client={erpClient}> around the shell
+// <InvoicingClientProvider client={invoicingClient}> around the shell
 ```
 
 ## API
 
 ### `@eolent/invoicing`
 
-- `InvoicingClientProvider` (function): Gives the screens of the module the client of the backend (`createErpClient`).
+- `createInvoicingClient` (function): Creates the client of a backend with the Invoicing and Parties modules; the options are those of `createClient` of `@eolent/api-client`.
+- `InvoicingClient` (type): The client of a backend with the Invoicing and Parties modules: typed from `openapi/invoicing.v1.json`, the golden description of eolent-invoicing-dotnet at the same version (Invoicing, and Parties, whose companies the screens search).
+- `InvoicingComponents` (type): The schemas of that description (`components` of openapi-typescript).
+- `InvoicingFilterableProperties` (type): The properties each list operation can be filtered by (`x-eolent-filterable`).
+- `InvoicingOperations` (type): The operations of that description (`operations` of openapi-typescript).
+- `InvoicingPaths` (type): The paths of that description (`paths` of openapi-typescript).
+- `InvoicingClientProvider` (function): Gives the screens of the module the client of the backend (`createInvoicingClient`).
 - `MissingClientError` (class): Thrown when a screen of the module is used without its client: a wiring mistake, never "no data".
 - `useClient` (function): The client of the nearest provider.
 - `CustomerGroupsPage` (function): The customer groups, which price lists are made for.
@@ -44,4 +61,4 @@ catalog.register("invoicing", invoicingMessages);
 - `TaxRateResponse` (type): A tax rate as the API shows it.
 - `UnitResponse` (type): A unit as the API shows it.
 
-Source and documentation: https://github.com/eolent/eolent-react. Licence: Apache-2.0.
+Source and documentation: https://github.com/eolent/eolent-invoicing-react. Licence: Apache-2.0.

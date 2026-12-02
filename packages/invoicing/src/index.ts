@@ -1,3 +1,11 @@
+export { createInvoicingClient } from "./api.ts";
+export type {
+  InvoicingClient,
+  InvoicingComponents,
+  InvoicingFilterableProperties,
+  InvoicingOperations,
+  InvoicingPaths,
+} from "./api.ts";
 export { InvoicingClientProvider, MissingClientError, useClient } from "./client.tsx";
 export { CustomerGroupsPage, PriceListsPage, ProductsPage, TaxRatesPage, UnitsPage } from "./masterdata.tsx";
 export { InvoicesPage } from "./invoices.tsx";
