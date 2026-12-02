@@ -4,7 +4,7 @@
 
 ## 0.2.0-alpha.2
 
-**Upgrade from `0.2.0-alpha.1`:** raise `@eolent/invoicing` to `0.2.0-alpha.2`; the kit range is unchanged (`>=0.2.0-alpha.1 <0.3.0`). Use it with the backend `Eolent.Invoicing` `0.2.0-alpha.2`. No runtime code changed: only the generated API types.
+**Upgrade from `0.2.0-alpha.1`:** raise `@eolent/invoicing` to `0.2.0-alpha.2`; the kit range is unchanged (`>=0.2.0-alpha.1 <0.3.0`). Use it with the backend `Eolent.Invoicing` `0.2.0-alpha.2`.
 
 ### Changed
 
