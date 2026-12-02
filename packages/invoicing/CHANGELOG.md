@@ -4,7 +4,7 @@
 
 ### Changed
 
-- **The API types come from the description of eolent-invoicing-dotnet built on the kernel `0.2.0-alpha.2`.** The `application/json` body of each PATCH no longer lists required properties (14 bodies), because the server reads every PATCH content type as a JSON Merge Patch: the `application/json` and `application/merge-patch+json` body types are now the same partial shape. It also lists the `410` of `invoicingPrintLinksOpen` (a used, expired or unknown print link) as a problem response, so `PrintLinksOpen` has a typed `410` in `InvoicingOperations`. No runtime code changed.
+- **The API types come from the description of eolent-invoicing-dotnet built on the kernel `0.2.0-alpha.2`.** The `application/json` body of each PATCH no longer lists required properties (14 bodies), because the server reads every PATCH content type as a JSON Merge Patch (the kernel change, [eolent-dotnet#186](https://github.com/eolent/eolent-dotnet/pull/186)): the `application/json` and `application/merge-patch+json` body types are now the same partial shape. It also lists the `410` of `invoicingPrintLinksOpen` (a used, expired or unknown print link) as a problem response, so `PrintLinksOpen` has a typed `410` in `InvoicingOperations`. No runtime code changed.
 
 ## 0.2.0-alpha.1
 
