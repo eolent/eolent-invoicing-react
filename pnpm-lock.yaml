@@ -51,8 +51,8 @@ importers:
         specifier: 0.2.0-alpha.1
         version: 0.2.0-alpha.1(@types/react@19.3.0)(react@19.3.1)(tailwindcss@4.3.5)
       '@eolent/ui':
-        specifier: 0.2.0-alpha.1
-        version: 0.2.0-alpha.1(react@19.3.1)(tailwindcss@4.3.5)
+        specifier: 0.2.0-alpha.5
+        version: 0.2.0-alpha.5(react@19.3.1)(tailwindcss@4.3.5)
       '@testing-library/dom':
         specifier: 10.4.2
         version: 10.4.2
@@ -196,6 +196,12 @@ packages:
 
   '@eolent/ui@0.2.0-alpha.1':
     resolution: {integrity: sha512-KtAoeapLrDhmBpU77EYvciosy+A+hf/n9AxE0DjE9Pv3Nmb/DM5Ilp8PaGc2s2OIgL9B0NquGjlidPba/H2IPg==}
+    peerDependencies:
+      react: ^19.0.0
+      tailwindcss: ^4.0.0
+
+  '@eolent/ui@0.2.0-alpha.5':
+    resolution: {integrity: sha512-wal2a81a9T5lyd/MdgKCcfnkkJzpG03V/6vBAeZuVbWiwyZEBUVqkCXLs4f4gtFhteg/f3S6cU5JwFg5t2N6Ag==}
     peerDependencies:
       react: ^19.0.0
       tailwindcss: ^4.0.0
@@ -1617,6 +1623,14 @@ snapshots:
       - tailwindcss
 
   '@eolent/ui@0.2.0-alpha.1(react@19.3.1)(tailwindcss@4.3.5)':
+    dependencies:
+      class-variance-authority: 0.7.1
+      clsx: 2.1.1
+      react: 19.3.1
+      tailwind-merge: 3.7.1
+      tailwindcss: 4.3.5
+
+  '@eolent/ui@0.2.0-alpha.5(react@19.3.1)(tailwindcss@4.3.5)':
     dependencies:
       class-variance-authority: 0.7.1
       clsx: 2.1.1
