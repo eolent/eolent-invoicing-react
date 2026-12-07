@@ -45,8 +45,8 @@ importers:
         specifier: 0.2.0-alpha.1
         version: 0.2.0-alpha.1
       '@eolent/core':
-        specifier: 0.2.0-alpha.1
-        version: 0.2.0-alpha.1(@types/react@19.3.0)(react@19.3.1)
+        specifier: 0.2.0-alpha.5
+        version: 0.2.0-alpha.5(@types/react@19.3.0)(react@19.3.1)
       '@eolent/shell':
         specifier: 0.2.0-alpha.1
         version: 0.2.0-alpha.1(@types/react@19.3.0)(react@19.3.1)(tailwindcss@4.3.5)
@@ -177,6 +177,20 @@ packages:
 
   '@eolent/core@0.2.0-alpha.1':
     resolution: {integrity: sha512-wt+uuWFVM8vQSyY+0L54fn2fMZoGljPg50Mj0lPBM8v6eaR5xr/626lzu2hfJxE6dQTXUFrQRi4F/CTqgvulRw==}
+    peerDependencies:
+      '@types/react': ^19.0.0
+      oidc-client-ts: ^3.5.0
+      react: ^19.0.0
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+      oidc-client-ts:
+        optional: true
+      react:
+        optional: true
+
+  '@eolent/core@0.2.0-alpha.5':
+    resolution: {integrity: sha512-LvNUDXqTGpCUIGhemEVR/458AMZfkETdd60NEBn58BztxzQmV4+eAExL+AmlSqHY5/mQoTBAwrx/uUsDyXpPaw==}
     peerDependencies:
       '@types/react': ^19.0.0
       oidc-client-ts: ^3.5.0
@@ -1600,6 +1614,11 @@ snapshots:
   '@eolent/api-client@0.2.0-alpha.1': {}
 
   '@eolent/core@0.2.0-alpha.1(@types/react@19.3.0)(react@19.3.1)':
+    optionalDependencies:
+      '@types/react': 19.3.0
+      react: 19.3.1
+
+  '@eolent/core@0.2.0-alpha.5(@types/react@19.3.0)(react@19.3.1)':
     optionalDependencies:
       '@types/react': 19.3.0
       react: 19.3.1

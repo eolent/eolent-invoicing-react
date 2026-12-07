@@ -27,7 +27,7 @@
   },
   "devDependencies": {
     "@eolent/api-client": "0.2.0-alpha.1",
-    "@eolent/core": "0.2.0-alpha.1",
+    "@eolent/core": "0.2.0-alpha.5",
     "@eolent/shell": "0.2.0-alpha.1",
     "@eolent/ui": "0.2.0-alpha.1",
     "@testing-library/dom": "10.4.2",
