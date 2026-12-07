@@ -26,7 +26,7 @@
     "react": "^19.0.0"
   },
   "devDependencies": {
-    "@eolent/api-client": "0.2.0-alpha.1",
+    "@eolent/api-client": "0.2.0-alpha.5",
     "@eolent/core": "0.2.0-alpha.1",
     "@eolent/shell": "0.2.0-alpha.1",
     "@eolent/ui": "0.2.0-alpha.1",
