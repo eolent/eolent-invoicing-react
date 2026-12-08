@@ -4,7 +4,7 @@
 
 ## 0.2.0-alpha.6
 
-**The version jumps from `0.2.0-alpha.2` to `0.2.0-alpha.6`:** from this release on, the whole of Eolent has one version (hub ADR 0013, amended), so this module takes the version of the kit it is released with. Versions `0.2.0-alpha.3` to `0.2.0-alpha.5` do not exist for it.
+**The version jumps from `0.2.0-alpha.2` to `0.2.0-alpha.6`:** from this release on, the whole of Eolent has one version (hub ADR 0024), so this module takes the version of the kit it is released with. Versions `0.2.0-alpha.3` to `0.2.0-alpha.5` of this package were never tagged or published (npm has `0.2.0-alpha.1` and `0.2.0-alpha.2` before this one).
 
 The catch-up with the kit's frozen copy of the package (eolent-react's `packages/invoicing`, frozen at its `0.2.0-alpha.6`): every change the copy got since this repository was split from it is here, and `src/` now differs from that copy only by the package's own client.
 
