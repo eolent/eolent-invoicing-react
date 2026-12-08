@@ -19,17 +19,17 @@
     "check:generated": "node scripts/generate.ts --check"
   },
   "peerDependencies": {
-    "@eolent/api-client": ">=0.2.0-alpha.1 <0.3.0",
-    "@eolent/core": ">=0.2.0-alpha.1 <0.3.0",
-    "@eolent/shell": ">=0.2.0-alpha.1 <0.3.0",
-    "@eolent/ui": ">=0.2.0-alpha.1 <0.3.0",
+    "@eolent/api-client": ">=0.2.0-alpha.6 <0.3.0",
+    "@eolent/core": ">=0.2.0-alpha.6 <0.3.0",
+    "@eolent/shell": ">=0.2.0-alpha.6 <0.3.0",
+    "@eolent/ui": ">=0.2.0-alpha.6 <0.3.0",
     "react": "^19.0.0"
   },
   "devDependencies": {
-    "@eolent/api-client": "0.2.0-alpha.1",
-    "@eolent/core": "0.2.0-alpha.1",
-    "@eolent/shell": "0.2.0-alpha.1",
-    "@eolent/ui": "0.2.0-alpha.1",
+    "@eolent/api-client": "0.2.0-alpha.6",
+    "@eolent/core": "0.2.0-alpha.6",
+    "@eolent/shell": "0.2.0-alpha.6",
+    "@eolent/ui": "0.2.0-alpha.6",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
     "@types/react": "19.3.0",
