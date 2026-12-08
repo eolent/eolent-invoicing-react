@@ -39,7 +39,7 @@ pnpm scan:licences    # runtime dependency licences
 pnpm check:packages && pnpm check:consumer   # the package as it will be published, installed with the kit from npm
 ```
 
-CI runs the same on every pull request (`check`, `packages`, `licences`, and `DCO sign-off`). Every night, `.github/workflows/kit-main.yml` runs the type check, lint, tests and pack check against the kit packed from eolent-react's main branch, so a kit change that breaks the screens shows before the kit is released; when it fails, fix the screens here or the kit there before the next kit release. Releases: [`docs/releasing.md`](docs/releasing.md).
+CI runs the same on every pull request (`check`, `packages`, `licences`, and `DCO sign-off`). Every night, `.github/workflows/kit-main.yml` runs the type check, lint, tests and pack check against the kit packed from eolent-react's main branch, so a kit change that breaks the screens shows before the kit is released; when it fails, fix the screens here or the kit there before the next kit release. It does not run `format:check`, `api:check` or `check:consumer`, which do not depend on the kit's sources (the consumer smoke installs the kit from npm). The job also runs on a pull request that changes it, against kit main: a red result there can come from the kit, not from the pull request. Releases: [`docs/releasing.md`](docs/releasing.md).
 
 ## Rules
 
