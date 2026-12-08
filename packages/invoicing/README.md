@@ -27,6 +27,24 @@ catalog.register("invoicing", invoicingMessages);
 // <InvoicingClientProvider client={invoicingClient}> around the shell
 ```
 
+## How it appears in an application
+
+The module does not render a page of its own. An Eolent application's web project (the one `eolent web add` writes from the kit's template) draws one shell, `Shell` of `@eolent/shell`: the header, the menu, and the page of the current address. A frontend module hands the shell a description of its screens, and the shell shows them inside its layout, next to the screens of the application and of the other modules.
+
+1. **The backend has the module.** The application's host references `Eolent.Invoicing` and `Eolent.Parties`, which it depends on from nuget.org and adds the module, so the API serves its operations and its permissions exist.
+2. **Install the package** in the web project: `npm install @eolent/invoicing` (the kit is already there).
+3. **Register it** in `src/modules/index.ts`, where the template keeps the application's `registry` and `catalog`: `registry.register(invoicingModule())` and `catalog.register("invoicing", invoicingMessages)`.
+4. **Give it its client** in `src/App.tsx`: wrap the `<Shell>` (next to the template's `TenantsClientProvider` and the others) in `<InvoicingClientProvider client={createInvoicingClient(options)}>`, with the same options (`baseUrl`, `getToken`) as the application's own client. Invoicing's screens reach the Parties operations they need (the company search) through their own client; for the Parties screens themselves, add `@eolent/parties` the same way.
+
+What happens then:
+
+- `invoicingModule()` gives the registry the invoices, sellers, tax rates, units, products, customer groups, price lists and customer settings pages (`/invoices`, `/invoices/:id`, `/sellers`, ...), its menu entries, in the `sales` group, and the searches of the "Go to" palette. Each route and menu entry names a permission of the backend manifest, for example `Invoicing.Invoices.Read`.
+- The shell matches the address against the registered routes and renders the route's component in its layout. It shows only the menu entries whose permission the signed-in person holds (their access, `GET /api/v1/me/access`), and a route they may not open shows the shell's "no access" notice instead.
+- The screens call the API through the client of the provider, with the person's token, so the backend applies the tenant and the permissions; the screen hides what the person may not do, the backend refuses it.
+- The texts come from the catalog in the person's culture (English and Czech are in `invoicingMessages`).
+
+The kit's ERP sample (`apps/erp-sample` in [eolent-react](https://github.com/eolent/eolent-react)) wires Parties and Invoicing exactly this way.
+
 ## API
 
 ### `@eolent/invoicing`
