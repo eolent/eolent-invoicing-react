@@ -46,7 +46,7 @@ CI runs the same on every pull request (`check`, `packages`, `licences`, and `DC
 1. TypeScript strict. Do not weaken `tsconfig.base.json` or add `any`, `@ts-ignore` or eslint-disable comments to make a check pass.
 2. Package versions are exact (`save-exact`), and `pnpm-lock.yaml` is committed. CI installs with `--frozen-lockfile`.
 3. A new runtime dependency must be permissive (ADR 0005); the `licences` check fails on a licence that is not in `allowed-licenses.json`. Prefer what the kit already provides.
-4. The README of the package is its API reference for an agent: every export has a bullet under its entry point's heading, and `tests/readme-coverage.test.ts` fails otherwise.
+4. The README of the package is its API reference for an agent: every export has a bullet under its entry point's heading, and `tests/readme-coverage.test.ts` fails otherwise. Its section "How it appears in an application" is also in the repository's README.md (the package README is what npm shows): change both together.
 5. A change to the package has an entry under `Unreleased` in `packages/invoicing/CHANGELOG.md`.
 6. Every record has its own address (hub ADR-0010-R1): `/invoices` and `/invoices/:id` are one component with `useSelectedRecord`.
 7. Sign off every commit (`git commit -s`); the DCO check rejects unsigned commits.

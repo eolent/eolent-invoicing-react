@@ -14,6 +14,6 @@ One version for all of Eolent (hub ADR 0013, amended): the module is released wi
 
 1. Release the .NET module of the same version first (eolent-invoicing-dotnet), so the golden description is final.
 2. In a pull request: the `version` in `packages/invoicing/package.json`, the `Unreleased` entries of `packages/invoicing/CHANGELOG.md` moved into a section of the version, the copy of the description (`pnpm api:refresh` from the .NET release, `pnpm api:generate`), the kit's devDependencies and peer range if the kit moved. All checks green.
-3. Tag the merge commit `vX.Y.Z-alpha.N` once CI is green on it, and push the tag. The tag must equal the version, or the workflow stops.
+3. Tag the merge commit `v` and the version (`vX.Y.Z-alpha.N`, or `vX.Y.Z-alpha.N.M` for a fix) once CI is green on it, and push the tag. The tag must equal the version, or the workflow stops.
 4. Approve the `release` environment.
 5. Add or update the module's entry in the hub's `modules/catalog.json`.
