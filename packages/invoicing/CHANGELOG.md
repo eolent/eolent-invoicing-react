@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.0-alpha.3
+
 The catch-up with the kit's frozen copy of the package (eolent-react's `packages/invoicing`, frozen at its `0.2.0-alpha.6`): every change the copy got since this repository was split from it is here, and `src/` now differs from that copy only by the package's own client.
 
 **Upgrade:** install the kit at `0.2.0-alpha.6` (`@eolent/api-client`, `@eolent/core`, `@eolent/shell`, `@eolent/ui`); the screens need the `@eolent/ui` contract.
