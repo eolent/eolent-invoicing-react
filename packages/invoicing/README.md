@@ -35,6 +35,7 @@ catalog.register("invoicing", invoicingMessages);
 - `InvoicingClient` (type): The client of a backend with the Invoicing and Parties modules: typed from `openapi/invoicing.v1.json`, the golden description of eolent-invoicing-dotnet at the same version (Invoicing, and Parties, whose companies the screens search).
 - `InvoicingComponents` (type): The schemas of that description (`components` of openapi-typescript).
 - `InvoicingFilterableProperties` (type): The properties each list operation can be filtered by (`x-eolent-filterable`).
+- `InvoicingSortableProperties` (type): The properties each list operation can be sorted by (`x-eolent-sortable`); they type the client's `sort` option.
 - `InvoicingOperations` (type): The operations of that description (`operations` of openapi-typescript).
 - `InvoicingPaths` (type): The paths of that description (`paths` of openapi-typescript).
 - `InvoicingClientProvider` (function): Gives the screens of the module the client of the backend (`createInvoicingClient`).

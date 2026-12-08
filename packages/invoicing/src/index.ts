@@ -3,6 +3,7 @@ export type {
   InvoicingClient,
   InvoicingComponents,
   InvoicingFilterableProperties,
+  InvoicingSortableProperties,
   InvoicingOperations,
   InvoicingPaths,
 } from "./api.ts";

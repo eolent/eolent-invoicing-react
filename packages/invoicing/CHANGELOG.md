@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+The catch-up with the kit's frozen copy of the package (eolent-react's `packages/invoicing`, frozen at its `0.2.0-alpha.6`): every change the copy got since this repository was split from it is here, and `src/` now differs from that copy only by the package's own client.
+
+**Upgrade:** install the kit at `0.2.0-alpha.6` (`@eolent/api-client`, `@eolent/core`, `@eolent/shell`, `@eolent/ui`); the screens need the `@eolent/ui` contract.
+
+### Breaking changes
+
+- **The kit range is `>=0.2.0-alpha.6 <0.3.0`** (was `>=0.2.0-alpha.1`).
+
+### Added
+
+- `InvoicingSortableProperties`: the properties each list can be sorted by (`x-eolent-sortable` of the description), generated next to the filterable ones; `InvoicingClient` types its `sort` option with them.
+
+### Changed
+
+- **The screens draw only with the parts of the `@eolent/ui` contract** (the kit's DS1h, eolent/eolent-react#133), so an application that swaps `@eolent/ui` for its own implementation of the contract gets on-brand Invoicing screens. Two moves of the kit's rounding table apply: the issue-date filters' label sits 2px closer to its field, and the entry row of a new invoice line stands in three equal columns (two rows) from 1024px wide instead of one row of six weighted columns from 1280px. Nothing else looks or behaves differently with the default kit.
+- **The kit's lint rules hold here**: the React hooks and React Compiler rules, ESLint React, zero warnings, and a class, `style` attribute or styling import in `packages/invoicing/src` fails the lint.
+
 ## 0.2.0-alpha.2
 
 **Upgrade from `0.2.0-alpha.1`:** raise `@eolent/invoicing` to `0.2.0-alpha.2`; the kit range is unchanged (`>=0.2.0-alpha.1 <0.3.0`). Use it with the backend `Eolent.Invoicing` `0.2.0-alpha.2`.
