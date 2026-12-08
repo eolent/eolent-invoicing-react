@@ -1,6 +1,6 @@
 # Releasing
 
-`@eolent/invoicing` is released from this repository, together with the .NET module (eolent-invoicing-dotnet) and with the same version (hub ADR 0013). The release workflow (`.github/workflows/release.yml`) is the kit's ([eolent-react `docs/releasing.md`](https://github.com/eolent/eolent-react/blob/main/docs/releasing.md)) for one package: on a `v*` tag it checks the version against the tag and the trademark gate (only `X.Y.Z-alpha.N` until `TRADEMARK_CLEARED` is set), builds, tests, packs and checks the tarball, installs it with the kit from npm, writes the SBOM and attests the tarball; it publishes only when `PUBLISH_ENABLED` is `true` and the maintainer approves the `release` environment. A prerelease goes to the dist-tag `next`.
+`@eolent/invoicing` is released from this repository, together with the .NET module (eolent-invoicing-dotnet) and with the same version (hub ADR 0013). The release workflow (`.github/workflows/release.yml`) is the kit's ([eolent-react `docs/releasing.md`](https://github.com/eolent/eolent-react/blob/main/docs/releasing.md)) for one package: on a `v*` tag it checks the version against the tag and the trademark gate (only `X.Y.Z-alpha.N` or `X.Y.Z-alpha.N.M` until `TRADEMARK_CLEARED` is set), builds, tests, packs and checks the tarball, installs it with the kit from npm, writes the SBOM and attests the tarball; it publishes only when `PUBLISH_ENABLED` is `true` and the maintainer approves the `release` environment. A prerelease goes to the dist-tag `next`.
 
 ## One-time setup (the maintainer)
 
