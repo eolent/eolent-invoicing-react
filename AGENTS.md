@@ -28,7 +28,7 @@ packages/invoicing/             the package
 - The kit is a **peer dependency** (`>=0.2.0-alpha.6 <0.3.0`): an application has one copy of the kit and of its React contexts (access, tenant, the shell), and the screens must use that one. The devDependencies pin the kit release the package is built and tested against. A version of `@eolent/invoicing` supports one kit minor while the major version is `0`.
 - Something the screens need from the kit is a change in eolent-react first, released, then taken here by raising the devDependencies (and the peer range when the minor changes).
 - **The API types** come from `packages/invoicing/openapi/invoicing.v1.json`, a verbatim copy of `openapi/invoicing.v1.json` of eolent-invoicing-dotnet at the release of the same version. Take a newer one with `pnpm api:refresh <path or URL>`, then `pnpm api:generate`, and commit both. `pnpm api:check` (in CI) fails when the generated files are not what the description generates.
-- The .NET and the React implementation are released together with the same version, so the hub's module catalog can name one version for both.
+- One version for all of Eolent (hub ADR 0013, amended): the module is released with every kit release, with the kit's version, even when nothing in it changed, and its .NET and React implementations release together. A fix between two kit releases takes the kit's version with one more number (`0.2.0-alpha.6.1`), which sorts after it and before the next kit release. The kit devDependencies pin that release.
 
 ## Checks before proposing a change
 

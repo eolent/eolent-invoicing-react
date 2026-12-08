@@ -10,6 +10,8 @@
 
 ## To release
 
+One version for all of Eolent (hub ADR 0013, amended): the module is released with every kit release, with the kit's version, even when nothing in it changed, and its .NET and React implementations release together. A fix between two kit releases takes the kit's version with one more number (`0.2.0-alpha.6.1`), which sorts after it and before the next kit release.
+
 1. Release the .NET module of the same version first (eolent-invoicing-dotnet), so the golden description is final.
 2. In a pull request: the `version` in `packages/invoicing/package.json`, the `Unreleased` entries of `packages/invoicing/CHANGELOG.md` moved into a section of the version, the copy of the description (`pnpm api:refresh` from the .NET release, `pnpm api:generate`), the kit's devDependencies and peer range if the kit moved. All checks green.
 3. Tag the merge commit `vX.Y.Z-alpha.N` once CI is green on it, and push the tag. The tag must equal the version, or the workflow stops.
