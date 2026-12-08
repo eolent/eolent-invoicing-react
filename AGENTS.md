@@ -14,7 +14,7 @@ pnpm-workspace.yaml           workspace: packages/*
 tsconfig.base.json            shared strict compiler options
 eslint.config.js, vitest.config.ts, .prettierrc.json
 allowed-licenses.json         licences ADR 0005 allows; used by the CI licence scan
-scripts/                      build, pack check, consumer test, licence scan, release gate, API refresh
+scripts/                      build, pack check, consumer test, licence scan, release gate, API refresh, the kit from main (nightly)
 tests/                        repository-level tests: the messages of the module, the README coverage, the licence helpers
 packages/invoicing/             the package
   openapi/invoicing.v1.json     the copy of eolent-invoicing-dotnet's golden OpenAPI description (openapi/invoicing.v1.json: Invoicing and Parties)
@@ -39,7 +39,7 @@ pnpm scan:licences    # runtime dependency licences
 pnpm check:packages && pnpm check:consumer   # the package as it will be published, installed with the kit from npm
 ```
 
-CI runs the same on every pull request (`check`, `packages`, `licences`, and `DCO sign-off`). Releases: [`docs/releasing.md`](docs/releasing.md).
+CI runs the same on every pull request (`check`, `packages`, `licences`, and `DCO sign-off`). Every night, `.github/workflows/kit-main.yml` runs the type check, lint, tests and pack check against the kit packed from eolent-react's main branch, so a kit change that breaks the screens shows before the kit is released; when it fails, fix the screens here or the kit there before the next kit release. Releases: [`docs/releasing.md`](docs/releasing.md).
 
 ## Rules
 
