@@ -28,7 +28,7 @@ packages/invoicing/             the package
 - The kit is a **peer dependency** (`>=0.2.0-alpha.6 <0.3.0`): an application has one copy of the kit and of its React contexts (access, tenant, the shell), and the screens must use that one. The devDependencies pin the kit release the package is built and tested against. A version of `@eolent/invoicing` supports one kit minor while the major version is `0`.
 - Something the screens need from the kit is a change in eolent-react first, released, then taken here by raising the devDependencies (and the peer range when the minor changes).
 - **The API types** come from `packages/invoicing/openapi/invoicing.v1.json`, a verbatim copy of `openapi/invoicing.v1.json` of eolent-invoicing-dotnet at the release of the same version. Take a newer one with `pnpm api:refresh <path or URL>`, then `pnpm api:generate`, and commit both. `pnpm api:check` (in CI) fails when the generated files are not what the description generates.
-- The .NET and the React implementation are released together with the same version, so the hub's module catalog can name one version for both.
+- One version for all of Eolent (hub ADR 0024): the module is released with every kit release, with the kit's version, even when nothing in it changed, and its .NET and React implementations release together. A fix between two kit releases takes the kit's version with one more number (`0.2.0-alpha.6.1`), which sorts after it and before the next kit release. The kit devDependencies pin that release.
 
 ## Checks before proposing a change
 
@@ -46,7 +46,7 @@ CI runs the same on every pull request (`check`, `packages`, `licences`, and `DC
 1. TypeScript strict. Do not weaken `tsconfig.base.json` or add `any`, `@ts-ignore` or eslint-disable comments to make a check pass.
 2. Package versions are exact (`save-exact`), and `pnpm-lock.yaml` is committed. CI installs with `--frozen-lockfile`.
 3. A new runtime dependency must be permissive (ADR 0005); the `licences` check fails on a licence that is not in `allowed-licenses.json`. Prefer what the kit already provides.
-4. The README of the package is its API reference for an agent: every export has a bullet under its entry point's heading, and `tests/readme-coverage.test.ts` fails otherwise.
+4. The README of the package is its API reference for an agent: every export has a bullet under its entry point's heading, and `tests/readme-coverage.test.ts` fails otherwise. Its section "How it appears in an application" is also in the repository's README.md (the package README is what npm shows): change both together.
 5. A change to the package has an entry under `Unreleased` in `packages/invoicing/CHANGELOG.md`.
 6. Every record has its own address (hub ADR-0010-R1): `/invoices` and `/invoices/:id` are one component with `useSelectedRecord`.
 7. Sign off every commit (`git commit -s`); the DCO check rejects unsigned commits.
