@@ -744,13 +744,35 @@ describe("the invoices screen", () => {
     );
     expect(await screen.findByRole("link", { name: "20261001" })).toBeTruthy();
     expect(screen.getByText(/242/)).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("State"), { target: { value: "confirmed" } });
+    fireEvent.change(screen.getByLabelText("Filter by State"), { target: { value: "confirmed" } });
     fireEvent.change(screen.getByLabelText("Issued from"), { target: { value: "2026-11-01" } });
     fireEvent.change(screen.getByLabelText("Number"), { target: { value: "2026" } });
     await waitFor(() => {
       expect(calls.filter((call) => call.path === "/api/v1/invoices").at(-1)?.options).toMatchObject({
         query: { q: "2026" },
         filter: { status: "confirmed", issuedFrom: "2026-11-01" },
+      });
+    });
+  });
+
+  it("sorts by creation, and offers the seller as a filter only when the tenant has more than one", async () => {
+    const { client, calls } = fakeClient({
+      ...base(() => draft),
+      "GET /api/v1/sellers": () => ({
+        items: [...sellers.items, { ...sellers.items[0], id: "s2", companyId: "c1" }],
+      }),
+    });
+    render(
+      <Wrapper client={client} permissions={all}>
+        <InvoicesPage />
+      </Wrapper>,
+    );
+    fireEvent.change(await screen.findByLabelText("Filter by Seller"), { target: { value: "s2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Created" }));
+    await waitFor(() => {
+      expect(calls.filter((call) => call.path === "/api/v1/invoices").at(-1)?.options).toMatchObject({
+        sort: ["createdAt"],
+        filter: { sellerId: "s2" },
       });
     });
   });

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Breaking changes
+
+- **Old filter links stop filtering.** The invoices list is a `DataGrid` (the kit's plan G1d): the state and the seller are filters in the headers of their columns and are in the address as the API names them (`?filter[status]=draft&filter[sellerId]=…`), not `?status=` and `?seller=`. The search and the range of issue dates stay above the list (`?q=`, `?from=`, `?to=`). The message keys `invoicing.invoices.anyStatus` and `invoicing.invoices.anySeller` are removed.
+
+### Added
+
+- A "Created" column that sorts the invoices list (`?sort=-createdAt`), and a columns menu. New texts `invoicing.grid.*` and `invoicing.field.createdAt`.
+
 ## 0.2.0-alpha.6
 
 **The version jumps from `0.2.0-alpha.2` to `0.2.0-alpha.6`:** from this release on, the whole of Eolent has one version (hub ADR 0024), so this module takes the version of the kit it is released with. Versions `0.2.0-alpha.3` to `0.2.0-alpha.5` of this package were never tagged or published (npm has `0.2.0-alpha.1` and `0.2.0-alpha.2` before this one).
