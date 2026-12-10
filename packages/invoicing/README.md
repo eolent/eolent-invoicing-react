@@ -64,7 +64,7 @@ The kit's ERP sample (`apps/erp-sample` in [eolent-react](https://github.com/eol
 - `ProductsPage` (function): The products and services that go on invoice lines.
 - `TaxRatesPage` (function): The tax rates of VAT.
 - `UnitsPage` (function): The units of measure (piece, hour, ...).
-- `InvoicesPage` (function): The sales invoices: a filtered list, a new draft, and the editor of the selected invoice (a draft with lines and totals from the backend, confirm, duplicate, print link).
+- `InvoicesPage` (function): The sales invoices: a list that is searched, filtered and sorted (the state and the seller in the headers of a `DataGrid`, kept in the address), a new draft, and the editor of the selected invoice (a draft with lines and totals from the backend, confirm, duplicate, print link).
 - `useMoney` (function): An amount in the currency of the invoice, written for the reader's culture; the amount itself comes from the backend and is never computed here.
 - `invoicingMessages` (value): The texts of the Invoicing screens, by culture; every key starts with `invoicing.` (register them with `createMessageCatalog().register("invoicing", invoicingMessages)`).
 - `invoicingModule` (function): The frontend module of Invoicing: a route and a menu entry per screen, with the permissions of the backend manifest (`Invoicing.*`). Register it with `registry.register(invoicingModule())`, give the shell an `InvoicingClientProvider`, and register `invoicingMessages` in the message catalog.
