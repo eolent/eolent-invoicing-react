@@ -108,3 +108,20 @@ export function asLinePatch(
   const body: unknown = fields;
   return body as JsonRequest<InvoicingPaths["/api/v1/invoices/{invoiceId}/lines/{lineId}"]["patch"]>;
 }
+
+/** The payment methods the backend knows; a value outside the list (a newer backend) is still shown, as it is, and kept when the form is saved. */
+export const paymentMethods = ["bankTransfer", "qrPayment", "cash", "card"] as const;
+
+/** The options of a payment method select: the known methods, plus the current value when it is not one of them. */
+export function paymentMethodOptions(
+  t: (key: string) => string,
+  current: string,
+): readonly { readonly value: string; readonly label: string }[] {
+  const known = paymentMethods.map((method) => ({
+    value: method,
+    label: t(`invoicing.paymentMethod.${method}`),
+  }));
+  return (paymentMethods as readonly string[]).includes(current) || current === ""
+    ? known
+    : [...known, { value: current, label: current }];
+}

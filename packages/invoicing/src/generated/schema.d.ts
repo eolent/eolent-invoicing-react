@@ -3160,6 +3160,13 @@ export interface operations {
                             updatedAt: string;
                             /** Format: date-time */
                             confirmedAt: string | null;
+                            paymentMethod: string;
+                            paidAtConfirmation: boolean;
+                            paymentState: string | null;
+                            paidAmount: number | null;
+                            paymentStateVersion: number | null;
+                            /** Format: date-time */
+                            paymentStateAsOf: string | null;
                         }[];
                         nextCursor: string | null;
                         /** @default null */
@@ -3242,6 +3249,10 @@ export interface operations {
                     note?: string | null;
                     /** @default null */
                     conversionRate?: number | null;
+                    /** @default null */
+                    paymentMethod?: string | null;
+                    /** @default false */
+                    paidAtConfirmation?: boolean;
                 };
             };
         };
@@ -3311,6 +3322,13 @@ export interface operations {
                         updatedAt: string;
                         /** Format: date-time */
                         confirmedAt: string | null;
+                        paymentMethod: string;
+                        paidAtConfirmation: boolean;
+                        paymentState: string | null;
+                        paidAmount: number | null;
+                        paymentStateVersion: number | null;
+                        /** Format: date-time */
+                        paymentStateAsOf: string | null;
                     };
                 };
             };
@@ -3437,6 +3455,13 @@ export interface operations {
                         updatedAt: string;
                         /** Format: date-time */
                         confirmedAt: string | null;
+                        paymentMethod: string;
+                        paidAtConfirmation: boolean;
+                        paymentState: string | null;
+                        paidAmount: number | null;
+                        paymentStateVersion: number | null;
+                        /** Format: date-time */
+                        paymentStateAsOf: string | null;
                     };
                 };
             };
@@ -3586,6 +3611,8 @@ export interface operations {
                     bankAccountId?: string | null;
                     note?: string | null;
                     conversionRate?: number | null;
+                    paymentMethod?: string | null;
+                    paidAtConfirmation?: boolean | null;
                 };
                 "application/json": {
                     /** Format: uuid */
@@ -3604,6 +3631,8 @@ export interface operations {
                     bankAccountId?: string | null;
                     note?: string | null;
                     conversionRate?: number | null;
+                    paymentMethod?: string | null;
+                    paidAtConfirmation?: boolean | null;
                 };
             };
         };
@@ -3673,6 +3702,13 @@ export interface operations {
                         updatedAt: string;
                         /** Format: date-time */
                         confirmedAt: string | null;
+                        paymentMethod: string;
+                        paidAtConfirmation: boolean;
+                        paymentState: string | null;
+                        paidAmount: number | null;
+                        paymentStateVersion: number | null;
+                        /** Format: date-time */
+                        paymentStateAsOf: string | null;
                     };
                 };
             };
@@ -3813,6 +3849,13 @@ export interface operations {
                         updatedAt: string;
                         /** Format: date-time */
                         confirmedAt: string | null;
+                        paymentMethod: string;
+                        paidAtConfirmation: boolean;
+                        paymentState: string | null;
+                        paidAmount: number | null;
+                        paymentStateVersion: number | null;
+                        /** Format: date-time */
+                        paymentStateAsOf: string | null;
                     };
                 };
             };
@@ -3969,6 +4012,13 @@ export interface operations {
                         updatedAt: string;
                         /** Format: date-time */
                         confirmedAt: string | null;
+                        paymentMethod: string;
+                        paidAtConfirmation: boolean;
+                        paymentState: string | null;
+                        paidAmount: number | null;
+                        paymentStateVersion: number | null;
+                        /** Format: date-time */
+                        paymentStateAsOf: string | null;
                     };
                 };
             };
@@ -4128,6 +4178,13 @@ export interface operations {
                         updatedAt: string;
                         /** Format: date-time */
                         confirmedAt: string | null;
+                        paymentMethod: string;
+                        paidAtConfirmation: boolean;
+                        paymentState: string | null;
+                        paidAmount: number | null;
+                        paymentStateVersion: number | null;
+                        /** Format: date-time */
+                        paymentStateAsOf: string | null;
                     };
                 };
             };
@@ -4285,6 +4342,13 @@ export interface operations {
                         updatedAt: string;
                         /** Format: date-time */
                         confirmedAt: string | null;
+                        paymentMethod: string;
+                        paidAtConfirmation: boolean;
+                        paymentState: string | null;
+                        paidAmount: number | null;
+                        paymentStateVersion: number | null;
+                        /** Format: date-time */
+                        paymentStateAsOf: string | null;
                     };
                 };
             };
@@ -4447,6 +4511,13 @@ export interface operations {
                         updatedAt: string;
                         /** Format: date-time */
                         confirmedAt: string | null;
+                        paymentMethod: string;
+                        paidAtConfirmation: boolean;
+                        paymentState: string | null;
+                        paidAmount: number | null;
+                        paymentStateVersion: number | null;
+                        /** Format: date-time */
+                        paymentStateAsOf: string | null;
                     };
                 };
             };
@@ -8457,6 +8528,7 @@ export interface operations {
                             createdAt: string;
                             /** Format: date-time */
                             updatedAt: string;
+                            defaultPaymentMethod: string;
                         }[];
                     };
                 };
@@ -8512,6 +8584,8 @@ export interface operations {
                     defaultPaymentTermDays?: number | null;
                     /** @default null */
                     defaultPrintLanguage?: string | null;
+                    /** @default null */
+                    defaultPaymentMethod?: string | null;
                 };
             };
         };
@@ -8556,6 +8630,7 @@ export interface operations {
                         createdAt: string;
                         /** Format: date-time */
                         updatedAt: string;
+                        defaultPaymentMethod: string;
                     };
                 };
             };
@@ -8657,6 +8732,7 @@ export interface operations {
                         createdAt: string;
                         /** Format: date-time */
                         updatedAt: string;
+                        defaultPaymentMethod: string;
                     };
                 };
             };
@@ -8717,12 +8793,14 @@ export interface operations {
                     accountingCurrency?: string | null;
                     defaultPaymentTermDays?: number | null;
                     defaultPrintLanguage?: string | null;
+                    defaultPaymentMethod?: string | null;
                 };
                 "application/json": {
                     defaultCurrency?: string | null;
                     accountingCurrency?: string | null;
                     defaultPaymentTermDays?: number | null;
                     defaultPrintLanguage?: string | null;
+                    defaultPaymentMethod?: string | null;
                 };
             };
         };
@@ -8767,6 +8845,7 @@ export interface operations {
                         createdAt: string;
                         /** Format: date-time */
                         updatedAt: string;
+                        defaultPaymentMethod: string;
                     };
                 };
             };
@@ -8893,6 +8972,7 @@ export interface operations {
                         createdAt: string;
                         /** Format: date-time */
                         updatedAt: string;
+                        defaultPaymentMethod: string;
                     };
                 };
             };
@@ -9025,6 +9105,7 @@ export interface operations {
                         createdAt: string;
                         /** Format: date-time */
                         updatedAt: string;
+                        defaultPaymentMethod: string;
                     };
                 };
             };
@@ -9138,6 +9219,7 @@ export interface operations {
                         createdAt: string;
                         /** Format: date-time */
                         updatedAt: string;
+                        defaultPaymentMethod: string;
                     };
                 };
             };
@@ -9251,6 +9333,7 @@ export interface operations {
                         createdAt: string;
                         /** Format: date-time */
                         updatedAt: string;
+                        defaultPaymentMethod: string;
                     };
                 };
             };
@@ -9373,6 +9456,7 @@ export interface operations {
                         createdAt: string;
                         /** Format: date-time */
                         updatedAt: string;
+                        defaultPaymentMethod: string;
                     };
                 };
             };

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- The payment method of an invoice is shown, and edited on a draft, with the "paid when confirmed" flag (`invoicing.field.paidAtConfirmation`); the default payment method of a seller is edited with its other defaults. The payment state another module sets (unpaid, partly paid, paid, with the paid amount) shows in the totals of a confirmed invoice. New message keys `invoicing.field.paymentMethod`, `invoicing.field.defaultPaymentMethod`, `invoicing.field.paymentState`, `invoicing.paymentMethod.*` and `invoicing.paymentState.*`. Use it with the backend of the same change (`Eolent.Invoicing` after `0.2.0-alpha.7`).
+
 ## 0.2.0-alpha.7
 
 **Upgrade from `0.2.0-alpha.6`:** raise `@eolent/invoicing` to `0.2.0-alpha.7`, and use it with the backend `Eolent.Invoicing` `0.2.0-alpha.7`. The kit range is unchanged (`>=0.2.0-alpha.6 <0.3.0`). The filter links of the invoices list change (below).
