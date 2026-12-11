@@ -43,10 +43,10 @@ import {
 import { useClient } from "./client.tsx";
 import { CompanyPicker, useCompanyNames } from "./picker.tsx";
 import { asBankAccountBody, asSellerBody, asSellerPatch, asSeriesBody } from "./types.ts";
+import { paymentMethodOptions } from "./types.ts";
 import type { SellerResponse } from "./types.ts";
 
 const manage = "Invoicing.Sellers.Manage";
-const paymentMethods = ["bankTransfer", "qrPayment", "cash", "card"] as const;
 const names = [
   "defaultCurrency",
   "accountingCurrency",
@@ -93,10 +93,7 @@ function useSellerSpecs(): readonly FieldSpec[] {
       name: "defaultPaymentMethod",
       label: t("invoicing.field.defaultPaymentMethod"),
       type: "select",
-      options: paymentMethods.map((method) => ({
-        value: method,
-        label: t(`invoicing.paymentMethod.${method}`),
-      })),
+      options: paymentMethodOptions(t, ""),
     },
   ];
 }

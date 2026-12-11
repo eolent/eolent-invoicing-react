@@ -39,7 +39,7 @@ import {
 import { useClient } from "./client.tsx";
 import { useMoney, useNumber } from "./money.ts";
 import { useCompanyNames } from "./picker.tsx";
-import { asLineBody, asLinePatch } from "./types.ts";
+import { asLineBody, asLinePatch, paymentMethodOptions } from "./types.ts";
 import type { InvoiceResponse } from "./types.ts";
 
 const headerNames = [
@@ -54,7 +54,6 @@ const headerNames = [
   "conversionRate",
   "paymentMethod",
 ] as const;
-const paymentMethods = ["bankTransfer", "qrPayment", "cash", "card"] as const;
 
 /** The editor of one invoice: a draft is changed (header and lines) with the totals the backend computes after every change, confirmed (it takes its number) and printed through a print link; a confirmed invoice is read only. */
 export function InvoiceEditor(props: {
@@ -146,6 +145,10 @@ function Loaded(props: {
   );
 }
 
+function paymentStateLabel(t: (key: string) => string, state: string): string {
+  return ["unpaid", "partlyPaid", "paid"].includes(state) ? t(`invoicing.paymentState.${state}`) : state;
+}
+
 function ReadOnlyHeader(props: { readonly invoice: InvoiceResponse }): ReactNode {
   const t = useT();
   const date = useDate();
@@ -157,7 +160,11 @@ function ReadOnlyHeader(props: { readonly invoice: InvoiceResponse }): ReactNode
       ["invoicing.field.taxPointDate", date(invoice.taxPointDate)],
       ["invoicing.field.dueDate", date(invoice.dueDate)],
       ["invoicing.field.currency", invoice.currency],
-      ["invoicing.field.paymentMethod", t(`invoicing.paymentMethod.${invoice.paymentMethod}`)],
+      [
+        "invoicing.field.paymentMethod",
+        paymentMethodOptions(t, invoice.paymentMethod).find((o) => o.value === invoice.paymentMethod)
+          ?.label ?? invoice.paymentMethod,
+      ],
       ["invoicing.field.printLanguage", invoice.printLanguage ?? ""],
       ["invoicing.field.note", invoice.note ?? ""],
     ] as const
@@ -216,6 +223,7 @@ function Header(props: {
   const iso = useIsoSuggestions();
   const [edits, setEdits] = useState<Values>({});
   const [reverse, setReverse] = useState<boolean | undefined>(undefined);
+  const [paidNow, setPaidNow] = useState<boolean | undefined>(undefined);
   const values: Values = { ...original, ...edits };
   const changed = patchBody(values, original, headerNames);
   const reverseCharge = reverse ?? invoice.isReverseCharge;
@@ -250,14 +258,11 @@ function Header(props: {
       name: "paymentMethod",
       label: t("invoicing.field.paymentMethod"),
       type: "select",
-      options: paymentMethods.map((method) => ({
-        value: method,
-        label: t(`invoicing.paymentMethod.${method}`),
-      })),
+      options: paymentMethodOptions(t, values.paymentMethod ?? ""),
     },
     { name: "note", label: t("invoicing.field.note"), type: "textarea" },
   ];
-  const hasChanges = Object.keys(changed).length > 0 || reverse !== undefined;
+  const hasChanges = Object.keys(changed).length > 0 || reverse !== undefined || paidNow !== undefined;
   useUnsavedChanges(hasChanges);
   return (
     <form
@@ -277,6 +282,9 @@ function Header(props: {
         if (reverse !== undefined) {
           body.isReverseCharge = reverse;
         }
+        if (paidNow !== undefined) {
+          body.paidAtConfirmation = paidNow;
+        }
         void change
           .run(() =>
             client.patch("/api/v1/invoices/{invoiceId}", {
@@ -289,6 +297,7 @@ function Header(props: {
             if (saved !== undefined) {
               setEdits({});
               setReverse(undefined);
+              setPaidNow(undefined);
               props.onSaved();
             }
           });
@@ -314,6 +323,17 @@ function Header(props: {
             disabled={change.pending || !allowed}
             onChange={(event) => {
               setReverse(event.target.checked);
+            }}
+          />
+        </Text>
+        <Text as="div" size="base">
+          <Choice
+            id="invoice-paid-at-confirmation"
+            label={t("invoicing.field.paidAtConfirmation")}
+            checked={paidNow ?? invoice.paidAtConfirmation}
+            disabled={change.pending || !allowed}
+            onChange={(event) => {
+              setPaidNow(event.target.checked);
             }}
           />
         </Text>
@@ -888,7 +908,7 @@ function Totals(props: {
         )}
         {invoice.paymentState === null ? null : (
           <Detail look="row" label={t("invoicing.field.paymentState")}>
-            {t(`invoicing.paymentState.${invoice.paymentState}`)}
+            {paymentStateLabel(t, invoice.paymentState)}
             {invoice.paidAmount === null ? "" : ` (${money(invoice.paidAmount, invoice.currency)})`}
           </Detail>
         )}
