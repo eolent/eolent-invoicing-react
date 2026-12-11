@@ -223,7 +223,8 @@ function Header(props: {
   const iso = useIsoSuggestions();
   const [edits, setEdits] = useState<Values>({});
   const [reverse, setReverse] = useState<boolean | undefined>(undefined);
-  const [paidNow, setPaidNow] = useState<boolean | undefined>(undefined);
+  const [paidNowEdit, setPaidNowEdit] = useState<boolean | undefined>(undefined);
+  const paidNow = paidNowEdit === invoice.paidAtConfirmation ? undefined : paidNowEdit;
   const values: Values = { ...original, ...edits };
   const changed = patchBody(values, original, headerNames);
   const reverseCharge = reverse ?? invoice.isReverseCharge;
@@ -297,7 +298,7 @@ function Header(props: {
             if (saved !== undefined) {
               setEdits({});
               setReverse(undefined);
-              setPaidNow(undefined);
+              setPaidNowEdit(undefined);
               props.onSaved();
             }
           });
@@ -333,7 +334,7 @@ function Header(props: {
             checked={paidNow ?? invoice.paidAtConfirmation}
             disabled={change.pending || !allowed}
             onChange={(event) => {
-              setPaidNow(event.target.checked);
+              setPaidNowEdit(event.target.checked);
             }}
           />
         </Text>

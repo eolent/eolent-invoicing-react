@@ -42,8 +42,13 @@ import {
 } from "@eolent/ui";
 import { useClient } from "./client.tsx";
 import { CompanyPicker, useCompanyNames } from "./picker.tsx";
-import { asBankAccountBody, asSellerBody, asSellerPatch, asSeriesBody } from "./types.ts";
-import { paymentMethodOptions } from "./types.ts";
+import {
+  asBankAccountBody,
+  asSellerBody,
+  asSellerPatch,
+  asSeriesBody,
+  paymentMethodOptions,
+} from "./types.ts";
 import type { SellerResponse } from "./types.ts";
 
 const manage = "Invoicing.Sellers.Manage";
@@ -67,7 +72,7 @@ export function numberExample(format: string, counter: number, year: number): st
     );
 }
 
-function useSellerSpecs(): readonly FieldSpec[] {
+function useSellerSpecs(currentPaymentMethod: string): readonly FieldSpec[] {
   const t = useT();
   const iso = useIsoSuggestions();
   return [
@@ -93,7 +98,7 @@ function useSellerSpecs(): readonly FieldSpec[] {
       name: "defaultPaymentMethod",
       label: t("invoicing.field.defaultPaymentMethod"),
       type: "select",
-      options: paymentMethodOptions(t, ""),
+      options: paymentMethodOptions(t, currentPaymentMethod),
     },
   ];
 }
@@ -211,7 +216,7 @@ function NewSeller(props: {
     defaultPaymentTermDays: "14",
     defaultPaymentMethod: "bankTransfer",
   });
-  const specs = useSellerSpecs();
+  const specs = useSellerSpecs("");
   return (
     <form
       noValidate
@@ -341,7 +346,7 @@ function Defaults(props: {
 }): ReactNode {
   const t = useT();
   const client = useClient();
-  const specs = useSellerSpecs();
+  const specs = useSellerSpecs(props.seller.defaultPaymentMethod);
   const change = useChange();
   const allowed = usePermission(manage);
   const original = {
