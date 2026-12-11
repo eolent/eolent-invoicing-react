@@ -52,7 +52,9 @@ const headerNames = [
   "bankAccountId",
   "note",
   "conversionRate",
+  "paymentMethod",
 ] as const;
+const paymentMethods = ["bankTransfer", "qrPayment", "cash", "card"] as const;
 
 /** The editor of one invoice: a draft is changed (header and lines) with the totals the backend computes after every change, confirmed (it takes its number) and printed through a print link; a confirmed invoice is read only. */
 export function InvoiceEditor(props: {
@@ -155,6 +157,7 @@ function ReadOnlyHeader(props: { readonly invoice: InvoiceResponse }): ReactNode
       ["invoicing.field.taxPointDate", date(invoice.taxPointDate)],
       ["invoicing.field.dueDate", date(invoice.dueDate)],
       ["invoicing.field.currency", invoice.currency],
+      ["invoicing.field.paymentMethod", t(`invoicing.paymentMethod.${invoice.paymentMethod}`)],
       ["invoicing.field.printLanguage", invoice.printLanguage ?? ""],
       ["invoicing.field.note", invoice.note ?? ""],
     ] as const
@@ -208,6 +211,7 @@ function Header(props: {
     bankAccountId: invoice.bankAccountId ?? "",
     note: invoice.note ?? "",
     conversionRate: String(invoice.conversionRate),
+    paymentMethod: invoice.paymentMethod,
   };
   const iso = useIsoSuggestions();
   const [edits, setEdits] = useState<Values>({});
@@ -242,6 +246,15 @@ function Header(props: {
       ],
     },
     { name: "conversionRate", label: t("invoicing.field.conversionRate"), type: "decimal" },
+    {
+      name: "paymentMethod",
+      label: t("invoicing.field.paymentMethod"),
+      type: "select",
+      options: paymentMethods.map((method) => ({
+        value: method,
+        label: t(`invoicing.paymentMethod.${method}`),
+      })),
+    },
     { name: "note", label: t("invoicing.field.note"), type: "textarea" },
   ];
   const hasChanges = Object.keys(changed).length > 0 || reverse !== undefined;
@@ -871,6 +884,12 @@ function Totals(props: {
         {invoice.dueDate === "" ? null : (
           <Detail look="row" label={t("invoicing.field.dueDate")}>
             {date(invoice.dueDate)}
+          </Detail>
+        )}
+        {invoice.paymentState === null ? null : (
+          <Detail look="row" label={t("invoicing.field.paymentState")}>
+            {t(`invoicing.paymentState.${invoice.paymentState}`)}
+            {invoice.paidAmount === null ? "" : ` (${money(invoice.paidAmount, invoice.currency)})`}
           </Detail>
         )}
       </DetailList>

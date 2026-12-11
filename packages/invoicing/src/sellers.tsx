@@ -46,11 +46,13 @@ import { asBankAccountBody, asSellerBody, asSellerPatch, asSeriesBody } from "./
 import type { SellerResponse } from "./types.ts";
 
 const manage = "Invoicing.Sellers.Manage";
+const paymentMethods = ["bankTransfer", "qrPayment", "cash", "card"] as const;
 const names = [
   "defaultCurrency",
   "accountingCurrency",
   "defaultPaymentTermDays",
   "defaultPrintLanguage",
+  "defaultPaymentMethod",
 ] as const;
 
 /**
@@ -86,6 +88,15 @@ function useSellerSpecs(): readonly FieldSpec[] {
       name: "defaultPrintLanguage",
       label: t("invoicing.field.printLanguage"),
       help: t("invoicing.help.language"),
+    },
+    {
+      name: "defaultPaymentMethod",
+      label: t("invoicing.field.defaultPaymentMethod"),
+      type: "select",
+      options: paymentMethods.map((method) => ({
+        value: method,
+        label: t(`invoicing.paymentMethod.${method}`),
+      })),
     },
   ];
 }
@@ -201,6 +212,7 @@ function NewSeller(props: {
     defaultCurrency: "CZK",
     accountingCurrency: "CZK",
     defaultPaymentTermDays: "14",
+    defaultPaymentMethod: "bankTransfer",
   });
   const specs = useSellerSpecs();
   return (
@@ -218,6 +230,7 @@ function NewSeller(props: {
                     "defaultCurrency",
                     "accountingCurrency",
                     "defaultPrintLanguage",
+                    "defaultPaymentMethod",
                   ]),
                   defaultPaymentTermDays: integerOrNull(values.defaultPaymentTermDays),
                 }),
