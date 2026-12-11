@@ -4,7 +4,7 @@
 
 ## 0.2.0-alpha.8
 
-**Upgrade from `0.2.0-alpha.7`:** raise `@eolent/invoicing` to `0.2.0-alpha.8`, and use it with the backend `Eolent.Invoicing` `0.2.0-alpha.8`. The kit range is unchanged (`>=0.2.0-alpha.6 <0.3.0`), so nothing else has to change; the kit and `@eolent/parties` to install with it are `0.2.0-alpha.8` (the versions it is built and tested against).
+**Upgrade from `0.2.0-alpha.7`:** raise `@eolent/invoicing` to `0.2.0-alpha.8`, and use it with the backend `Eolent.Invoicing` `0.2.0-alpha.8`. The kit range is unchanged (`>=0.2.0-alpha.6 <0.3.0`), so nothing else has to change; the kit to install with it is `0.2.0-alpha.8` (the version it is built and tested against). `@eolent/parties` is not a dependency of this package: the application adds it, and `0.2.0-alpha.8` is the Parties release of the same version.
 
 ### Added
 
