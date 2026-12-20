@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 0.2.0-alpha.13
+
+**Upgrade from `0.2.0-alpha.8`:** raise `@eolent/invoicing` to `0.2.0-alpha.13`, and use it with the backend `Eolent.Invoicing` `0.2.0-alpha.13`. The kit range is unchanged (`>=0.2.0-alpha.6 <0.3.0`), so nothing else has to change; the kit to install with it is `0.2.0-alpha.13` (the version it is built and tested against). `@eolent/parties` is not a dependency of this package: the application adds it, and `0.2.0-alpha.13` is the Parties release of the same version.
+
+`0.2.0-alpha.9` to `0.2.0-alpha.12` were never released for this package (the previous version on npm is `0.2.0-alpha.8`; there was no npm `0.2.0-alpha.9`), and the .NET module skipped alpha.10 to alpha.12 as well.
+
+### Changed
+
+- **Built and tested against the kit `0.2.0-alpha.13`** (`@eolent/api-client`, `@eolent/core`, `@eolent/shell`, `@eolent/ui`), one version for all of Eolent (hub ADR 0024). The screens are unchanged.
+
 ## 0.2.0-alpha.8
 
 **Upgrade from `0.2.0-alpha.7`:** raise `@eolent/invoicing` to `0.2.0-alpha.8`, and use it with the backend `Eolent.Invoicing` `0.2.0-alpha.8`. The kit range is unchanged (`>=0.2.0-alpha.6 <0.3.0`), so nothing else has to change; the kit to install with it is `0.2.0-alpha.8` (the version it is built and tested against). `@eolent/parties` is not a dependency of this package: the application adds it, and `0.2.0-alpha.8` is the Parties release of the same version.
