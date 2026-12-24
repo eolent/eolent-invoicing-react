@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.2.0-alpha.15
+
+**Upgrade from `0.2.0-alpha.14`:** raise `@eolent/invoicing` to `0.2.0-alpha.15`, and use it with the backend `Eolent.Invoicing` `0.2.0-alpha.15`. The kit range is unchanged (`>=0.2.0-alpha.6 <0.3.0`), so nothing else has to change; the kit to install with it is `0.2.0-alpha.15` (the version it is built and tested against). `@eolent/parties` is not a dependency of this package: the application adds it, and `0.2.0-alpha.15` is the Parties release of the same version.
+
+### Changed
+
+- **Built and tested against the kit `0.2.0-alpha.15`** (`@eolent/api-client`, `@eolent/core`, `@eolent/shell`, `@eolent/ui`), one version for all of Eolent (hub ADR 0024). The screens are unchanged.
+
 ## 0.2.0-alpha.14
 
 **Upgrade from `0.2.0-alpha.13`:** raise `@eolent/invoicing` to `0.2.0-alpha.14`, and use it with the backend `Eolent.Invoicing` `0.2.0-alpha.14`. The kit range is unchanged (`>=0.2.0-alpha.6 <0.3.0`), so nothing else has to change; the kit to install with it is `0.2.0-alpha.14` (the version it is built and tested against). `@eolent/parties` is not a dependency of this package: the application adds it, and `0.2.0-alpha.14` is the Parties release of the same version.
