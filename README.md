@@ -6,6 +6,7 @@ It is an add-on, not part of the kit (hub ADR 0013): it is built on the kit's pu
 
 | Version of `@eolent/invoicing` | Kit (`@eolent/*`)        | Backend (`Eolent.Invoicing`, with `Eolent.Parties`) |
 | ------------------------------ | ------------------------ | --------------------------------------------------- |
+| `0.2.0-alpha.17`               | `>=0.2.0-alpha.6 <0.3.0` | `0.2.0-alpha.17`                                    |
 | `0.2.0-alpha.15`               | `>=0.2.0-alpha.6 <0.3.0` | `0.2.0-alpha.15`                                    |
 | `0.2.0-alpha.14`               | `>=0.2.0-alpha.6 <0.3.0` | `0.2.0-alpha.14`                                    |
 | `0.2.0-alpha.13`               | `>=0.2.0-alpha.6 <0.3.0` | `0.2.0-alpha.13`                                    |
