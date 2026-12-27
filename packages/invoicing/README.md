@@ -23,7 +23,7 @@ const invoicingClient = createInvoicingClient({
   getToken: () => session.getToken(),
 }); // the options of createClient of @eolent/api-client
 registry.register(invoicingModule());
-catalog.register("invoicing", { ...invoicingLanguages, invoicingMessages, ...invoicingLanguages });
+catalog.register("invoicing", { ...invoicingMessages, ...invoicingLanguages });
 // <InvoicingClientProvider client={invoicingClient}> around the shell
 ```
 
@@ -67,7 +67,7 @@ The kit's ERP sample (`apps/erp-sample` in [eolent-react](https://github.com/eol
 - `InvoicesPage` (function): The sales invoices: a list that is searched, filtered and sorted (the state and the seller in the headers of a `DataGrid`, kept in the address), a new draft, and the editor of the selected invoice (a draft with lines and totals from the backend, confirm, duplicate, print link).
 - `useMoney` (function): An amount in the currency of the invoice, written for the reader's culture; the amount itself comes from the backend and is never computed here.
 - `invoicingLanguages` (value): The other languages of the Invoicing screens, one lazy file each (German, Spanish, French, Italian, Brazilian Portuguese, Polish, Dutch, Slovak, Japanese, Simplified Chinese; machine drafts, unreviewed): register with `catalog.register("invoicing", { ...invoicingMessages, ...invoicingLanguages })` and the catalog loads a language when the person chooses it. Needs `@eolent/shell` 0.2.0-alpha.16 or later.
-- `invoicingMessages` (value): The texts of the Invoicing screens, by culture; every key starts with `invoicing.` (register them with `createMessageCatalog().register("invoicing", invoicingMessages)`).
+- `invoicingMessages` (value): The texts of the Invoicing screens, by culture; every key starts with `invoicing.` (register them with `createMessageCatalog().register("invoicing", { ...invoicingMessages, ...invoicingLanguages })`).
 - `invoicingModule` (function): The frontend module of Invoicing: a route and a menu entry per screen, with the permissions of the backend manifest (`Invoicing.*`). Register it with `registry.register(invoicingModule())`, give the shell an `InvoicingClientProvider`, and register `invoicingMessages` in the message catalog.
 - `CustomerSettingsPage` (function): The invoicing settings of a customer: the customer group that picks its price list, and the e-mail the invoices go to. A customer is a Parties company chosen from the list.
 - `SellersPage` (function): The selling organisations of the tenant: the list, a new seller (a Parties company with the defaults of its invoices), and for the selected one its defaults, bank accounts and number series.

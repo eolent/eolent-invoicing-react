@@ -1,6 +1,6 @@
 import type { ModuleMessages } from "@eolent/shell/data";
 
-/** The texts of the Invoicing screens, by culture; every key starts with `invoicing.` (register them with `createMessageCatalog().register("invoicing", invoicingMessages)`). */
+/** The texts of the Invoicing screens, by culture; every key starts with `invoicing.` (register them with `createMessageCatalog().register("invoicing", { ...invoicingMessages, ...invoicingLanguages })`). */
 export const invoicingMessages: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   en: {
     "invoicing.menu.invoices": "Invoices",
