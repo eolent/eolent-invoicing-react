@@ -1,4 +1,6 @@
-/** The texts of the Invoicing screens, by culture; every key starts with `invoicing.` (register them with `createMessageCatalog().register("invoicing", invoicingMessages)`). */
+import type { ModuleMessages } from "@eolent/shell/data";
+
+/** The texts of the Invoicing screens, by culture; every key starts with `invoicing.` (register them with `createMessageCatalog().register("invoicing", { ...invoicingMessages, ...invoicingLanguages })`). */
 export const invoicingMessages: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   en: {
     "invoicing.menu.invoices": "Invoices",
@@ -327,4 +329,18 @@ export const invoicingMessages: Readonly<Record<string, Readonly<Record<string, 
     "invoicing.stale.detail": "Vaše změna nebyla uložena, protože se záznam po otevření změnil.",
     "invoicing.stale.reload": "Načíst aktuální verzi",
   },
+};
+
+/** The other languages of the Invoicing screens, one lazy file each (`messages.de.ts`, ...; German, Spanish, French, Italian, Brazilian Portuguese, Polish, Dutch, Slovak, Japanese, Simplified Chinese; machine drafts, unreviewed). Register them with the English and Czech texts: `catalog.register("invoicing", { ...invoicingMessages, ...invoicingLanguages })`; the catalog loads a language when the person chooses it. */
+export const invoicingLanguages: Readonly<Record<string, ModuleMessages>> = {
+  de: () => import("./messages.de.ts"),
+  es: () => import("./messages.es.ts"),
+  fr: () => import("./messages.fr.ts"),
+  it: () => import("./messages.it.ts"),
+  "pt-BR": () => import("./messages.pt-BR.ts"),
+  pl: () => import("./messages.pl.ts"),
+  nl: () => import("./messages.nl.ts"),
+  sk: () => import("./messages.sk.ts"),
+  ja: () => import("./messages.ja.ts"),
+  "zh-Hans": () => import("./messages.zh-Hans.ts"),
 };

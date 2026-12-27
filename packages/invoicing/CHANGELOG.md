@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Added
+
+- The screens in German, Spanish, French, Italian, Brazilian Portuguese, Polish, Dutch, Slovak, Japanese and Simplified Chinese: lazy files exported as `invoicingLanguages`, machine drafts that are unreviewed. Register `{ ...invoicingMessages, ...invoicingLanguages }` and the catalog loads a language when the person chooses it.
+
+### Changed
+
+- **Breaking:** the peer range of `@eolent/shell` is now `>=0.2.0-alpha.16 <0.3.0`: the first release with the language picker and lazy languages. **Breaking for applications on the kit `0.2.0-alpha.6` to `0.2.0-alpha.15`:** raise the kit to `0.2.0-alpha.16` or later first (this version needs it to install).
+
 ## 0.2.0-alpha.17
 
 **Upgrade from `0.2.0-alpha.15`:** raise `@eolent/invoicing` to `0.2.0-alpha.17`, and use it with the backend `Eolent.Invoicing` `0.2.0-alpha.17`. The kit range is unchanged (`>=0.2.0-alpha.6 <0.3.0`), so nothing else has to change; the kit to install with it is `0.2.0-alpha.17` (the version it is built and tested against). `@eolent/parties` is not a dependency of this package: the application adds it, and `0.2.0-alpha.17` is the Parties release of the same version.
