@@ -23,7 +23,7 @@ const invoicingClient = createInvoicingClient({
   getToken: () => session.getToken(),
 }); // the options of createClient of @eolent/api-client
 registry.register(invoicingModule());
-catalog.register("invoicing", invoicingMessages);
+catalog.register("invoicing", { ...invoicingLanguages, invoicingMessages, ...invoicingLanguages });
 // <InvoicingClientProvider client={invoicingClient}> around the shell
 ```
 
@@ -33,7 +33,7 @@ The module does not render a page of its own. An Eolent application's web projec
 
 1. **The backend has the module.** The application's host references `Eolent.Invoicing` and `Eolent.Parties`, which it depends on from nuget.org and adds the module, so the API serves its operations and its permissions exist.
 2. **Install the package** in the web project: `npm install @eolent/invoicing` (the kit is already there).
-3. **Register it** in `src/modules/index.ts`, where the template keeps the application's `registry` and `catalog`: `registry.register(invoicingModule())` and `catalog.register("invoicing", invoicingMessages)`.
+3. **Register it** in `src/modules/index.ts`, where the template keeps the application's `registry` and `catalog`: `registry.register(invoicingModule())` and `catalog.register("invoicing", { ...invoicingMessages, ...invoicingLanguages })`.
 4. **Give it its client** in `src/App.tsx`: wrap the `<Shell>` (next to the template's `TenantsClientProvider` and the others) in `<InvoicingClientProvider client={createInvoicingClient(options)}>`, with the same options (`baseUrl`, `getToken`) as the application's own client. Invoicing's screens reach the Parties operations they need (the company search) through their own client; for the Parties screens themselves, add `@eolent/parties` the same way.
 
 What happens then:
@@ -41,7 +41,7 @@ What happens then:
 - `invoicingModule()` gives the registry the invoices, sellers, tax rates, units, products, customer groups, price lists and customer settings pages (`/invoices`, `/invoices/:id`, `/sellers`, ...), its menu entries, in the `sales` group, and the searches of the "Go to" palette. Each route and menu entry names a permission of the backend manifest, for example `Invoicing.Invoices.Read`.
 - The shell matches the address against the registered routes and renders the route's component in its layout. It shows only the menu entries whose permission the signed-in person holds (their access, `GET /api/v1/me/access`), and a route they may not open shows the shell's "no access" notice instead.
 - The screens call the API through the client of the provider, with the person's token, so the backend applies the tenant and the permissions; the screen hides what the person may not do, the backend refuses it.
-- The texts come from the catalog in the person's culture (English and Czech are in `invoicingMessages`).
+- The texts come from the catalog in the person's culture (English and Czech are in `invoicingMessages`, ten more languages load lazily from `invoicingLanguages`).
 
 The kit's ERP sample (`apps/erp-sample` in [eolent-react](https://github.com/eolent/eolent-react)) wires Parties and Invoicing exactly this way.
 
@@ -66,6 +66,7 @@ The kit's ERP sample (`apps/erp-sample` in [eolent-react](https://github.com/eol
 - `UnitsPage` (function): The units of measure (piece, hour, ...).
 - `InvoicesPage` (function): The sales invoices: a list that is searched, filtered and sorted (the state and the seller in the headers of a `DataGrid`, kept in the address), a new draft, and the editor of the selected invoice (a draft with lines and totals from the backend, confirm, duplicate, print link).
 - `useMoney` (function): An amount in the currency of the invoice, written for the reader's culture; the amount itself comes from the backend and is never computed here.
+- `invoicingLanguages` (value): The other languages of the Invoicing screens, one lazy file each (German, Spanish, French, Italian, Brazilian Portuguese, Polish, Dutch, Slovak, Japanese, Simplified Chinese; machine drafts, unreviewed): register with `catalog.register("invoicing", { ...invoicingMessages, ...invoicingLanguages })` and the catalog loads a language when the person chooses it. Needs `@eolent/shell` 0.2.0-alpha.16 or later.
 - `invoicingMessages` (value): The texts of the Invoicing screens, by culture; every key starts with `invoicing.` (register them with `createMessageCatalog().register("invoicing", invoicingMessages)`).
 - `invoicingModule` (function): The frontend module of Invoicing: a route and a menu entry per screen, with the permissions of the backend manifest (`Invoicing.*`). Register it with `registry.register(invoicingModule())`, give the shell an `InvoicingClientProvider`, and register `invoicingMessages` in the message catalog.
 - `CustomerSettingsPage` (function): The invoicing settings of a customer: the customer group that picks its price list, and the e-mail the invoices go to. A customer is a Parties company chosen from the list.
