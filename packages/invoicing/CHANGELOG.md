@@ -7,7 +7,7 @@
 **Upgrade from `0.2.0-alpha.18`:** raise `@eolent/invoicing` to `0.2.0-alpha.19`, and use it with the backend `Eolent.Invoicing` `0.2.0-alpha.19`. The package is built and tested against the kit `0.2.0-alpha.19` (`@eolent/api-client`, `@eolent/core`, `@eolent/shell`, `@eolent/ui`), one version for all of Eolent (hub ADR 0024); the peer ranges are unchanged.
 
 - Released with every kit release at the kit's version; no change to the screens or the exports in this release.
-- Development dependency only: `jsdom` is raised from 29.1.1 to 31.3.0 (tests); the published package is not affected.
+- Already merged to the main branch since `0.2.0-alpha.18` and so part of this release: the development dependency `jsdom` was raised from 29.1.1 to 31.3.0 (#38, tests only); the published package is not affected.
 
 ## 0.2.0-alpha.18
 
