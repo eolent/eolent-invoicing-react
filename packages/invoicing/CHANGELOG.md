@@ -8,7 +8,7 @@
 
 - Released with every kit release at the kit's version; no change to the screens or the exports in this release.
 - Already merged to the main branch since `0.2.0-alpha.18` and so part of this release: the development dependency `jsdom` was raised from 29.1.1 to 31.3.0 (#38, tests only); the published package is not affected.
-- The lock file follows the kit's `0.2.0-alpha.19`. The published peer ranges of `@eolent/ui` and `@eolent/shell` are unchanged; only the lock's own record of the resolved peer set of `@eolent/ui` under `@eolent/shell` now includes `react-dom` (a detail of how pnpm writes the lock, as it already did for the package's own entry).
+- The lock file follows the kit's `0.2.0-alpha.19`; no other package in it changed.
 
 ## 0.2.0-alpha.18
 
