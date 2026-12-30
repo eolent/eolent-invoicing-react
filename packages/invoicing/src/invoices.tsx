@@ -144,7 +144,6 @@ export function InvoicesPage(): ReactNode {
   // A filter that came with the address keeps its column, so it is never applied without its control.
   const sellerColumn = manySellers || grid.filters.sellerId !== undefined;
   // The columns are built once per language and set of sellers: a new cell function would remount its cells. The cells read what was loaded since through a ref.
-  // A view shows other columns than the whole list.
   const latest = useRef({ customerName, sellerLabel, money, setSelected });
   latest.current = { customerName, sellerLabel, money, setSelected };
   const sellerOptions = sellerItems.map((item) => ({ value: item.id, label: sellerLabel(item.id) }));
@@ -238,6 +237,12 @@ export function InvoicesPage(): ReactNode {
         id: "outstanding",
         header: t("invoicing.field.outstanding"),
         cell: (invoice) => latest.current.money(invoice.outstanding, invoice.currency),
+      },
+      {
+        id: "creditedTotal",
+        header: t("invoicing.field.creditedTotal"),
+        cell: (invoice) =>
+          invoice.creditedTotal ? latest.current.money(invoice.creditedTotal, invoice.currency) : "",
       },
       {
         id: "createdAt",

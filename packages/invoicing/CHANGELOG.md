@@ -9,7 +9,9 @@ Needs the backend `Eolent.Invoicing` with the same rules (discounts, instalments
 - The invoice list shows the due date, payment state and outstanding amount, filters by payment state and due date, sorts by the due date, and has **Unpaid** and **Overdue** views as of the person's own day.
 - A draft takes a discount per line and on the whole invoice; instalments are edited as a whole, with a hint of what is missing to the total and a split into monthly amounts. A confirmed invoice shows them, the amount due and the next due date, and what was credited.
 - Customer settings have a payment term and a credit limit with its currency; a draft warns when the customer would be above the limit.
+- Credit notes: a list and a record (`CreditNotesPage`, `/credit-notes`), made from a confirmed invoice (everything that remains, lines, or amounts at a rate), edited, confirmed, printed and deleted; an invoice lists its credit notes and shows the credited total; a number series can be added for credit notes.
 - An invoice created from another module says so; a price agreed there is marked, and the currency of such a draft cannot be changed.
+- The credit notes of an invoice say when there are more than the 100 shown.
 
 ### Fixed
 

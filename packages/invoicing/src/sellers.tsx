@@ -540,11 +540,24 @@ function Series(props: { readonly seller: SellerResponse; readonly onChanged: ()
   const t = useT();
   const client = useClient();
   const change = useChange();
-  const [values, setValues] = useState<Values>({ format: "{yyyy}{counter:0000}", firstCounter: "1" });
+  const [values, setValues] = useState<Values>({
+    documentType: "invoice",
+    format: "{yyyy}{counter:0000}",
+    firstCounter: "1",
+  });
   const { seller } = props;
   const year = new Date().getFullYear();
   const first = Number((values.firstCounter ?? "").trim());
   const specs: readonly FieldSpec[] = [
+    {
+      name: "documentType",
+      label: t("invoicing.series.documentType"),
+      type: "select",
+      options: [
+        { value: "invoice", label: t("invoicing.series.typeInvoice") },
+        { value: "creditNote", label: t("invoicing.series.typeCreditNote") },
+      ],
+    },
     { name: "format", label: t("invoicing.field.format"), help: t("invoicing.help.format") },
     {
       name: "firstCounter",
@@ -558,6 +571,7 @@ function Series(props: { readonly seller: SellerResponse; readonly onChanged: ()
       <Table>
         <TableHeader>
           <TableRow>
+            <TableHead>{t("invoicing.series.documentType")}</TableHead>
             <TableHead>{t("invoicing.field.format")}</TableHead>
             <TableHead>{t("invoicing.field.firstCounter")}</TableHead>
             <TableHead>{t("invoicing.field.example")}</TableHead>
@@ -567,6 +581,13 @@ function Series(props: { readonly seller: SellerResponse; readonly onChanged: ()
         <TableBody>
           {seller.series.map((series) => (
             <TableRow key={series.id}>
+              <TableCell>
+                {t(
+                  series.documentType === "creditNote"
+                    ? "invoicing.series.typeCreditNote"
+                    : "invoicing.series.typeInvoice",
+                )}
+              </TableCell>
               <TableCell>{series.format}</TableCell>
               <TableCell>{series.firstCounter}</TableCell>
               <TableCell>{numberExample(series.format, series.firstCounter, year)}</TableCell>
@@ -592,6 +613,7 @@ function Series(props: { readonly seller: SellerResponse; readonly onChanged: ()
                     body: asSeriesBody({
                       format: (values.format ?? "").trim() || null,
                       firstCounter: integerOrNull(values.firstCounter),
+                      documentType: values.documentType ?? "invoice",
                     }),
                     headers: { "If-Match": ifMatch(seller), "Idempotency-Key": idempotencyKey },
                   }),

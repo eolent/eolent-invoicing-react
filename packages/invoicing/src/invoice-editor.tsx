@@ -7,9 +7,6 @@ import { useChange, useResource } from "@eolent/shell/data";
 import { Fields, StaleNotice, integerOrNull, numberOrNull, patchBody } from "@eolent/shell/forms";
 import type { FieldSpec, Values } from "@eolent/shell/forms";
 import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
   Aside,
   Badge,
   Button,
@@ -21,7 +18,6 @@ import {
   FieldAction,
   Heading,
   Input,
-  Link,
   Panel,
   RowActions,
   Section,
@@ -39,6 +35,8 @@ import {
 import { useClient } from "./client.tsx";
 import { useMoney, useNumber } from "./money.ts";
 import { useCompanyNames } from "./picker.tsx";
+import { InvoiceCreditNotes } from "./invoice-credit-notes.tsx";
+import { usePrintLink } from "./print.tsx";
 import { CreditWarning } from "./credit-warning.tsx";
 import { localDay } from "./dates.ts";
 import { Instalments } from "./instalments.tsx";
@@ -166,6 +164,7 @@ function Loaded(props: {
             <ReadOnlyHeader invoice={invoice} />
           )}
           <Lines invoice={invoice} draft={draft} onChanged={props.onChanged} onReload={props.onReload} />
+          {draft ? null : <InvoiceCreditNotes invoice={invoice} />}
           <Instalments
             invoice={invoice}
             grandTotal={draft ? previewed?.grandTotal : (invoice.grandTotal ?? undefined)}
@@ -1101,8 +1100,9 @@ function Actions(props: {
   const change = useChange();
   const { invoice } = props;
   const draft = invoice.status === "draft";
-  const [printed, setPrinted] = useState<string | undefined>(undefined);
-  const [blocked, setBlocked] = useState<string | undefined>(undefined);
+  const printing = usePrintLink(change, () =>
+    client.post("/api/v1/invoices/{invoiceId}/print-link", { path: { invoiceId: invoice.id } }),
+  );
   // Confirming takes a legal number and deleting removes the draft for good: both ask first, and the question says what will happen.
   const [asking, setAsking] = useState<"confirm" | "delete" | undefined>(undefined);
   const confirmInvoice = (): void => {
@@ -1144,19 +1144,7 @@ function Actions(props: {
   return (
     <>
       {change.problem === undefined ? null : <ProblemAlert problem={change.problem} />}
-      {printed === undefined ? null : (
-        <Alert>
-          <AlertTitle>{t("invoicing.print.ready")}</AlertTitle>
-          <AlertDescription>{t("invoicing.print.detail")}</AlertDescription>
-          {blocked === undefined ? null : (
-            <AlertDescription>
-              <Link inline href={blocked} target="_blank" rel="noopener noreferrer">
-                {t("invoicing.print.open")}
-              </Link>
-            </AlertDescription>
-          )}
-        </Alert>
-      )}
+      {printing.notice}
       <Stack direction="horizontal" gap="md" align="center" wrap>
         {draft ? (
           <>
@@ -1189,38 +1177,7 @@ function Actions(props: {
           </>
         ) : (
           <Allowed permission="Invoicing.Invoices.Read">
-            <Button
-              disabled={change.pending}
-              onClick={() => {
-                // The tab is opened here, in the click (a browser may refuse a window that is opened after a request), and pointed at the link when it arrives; it gets no reference to this page (`opener` is cleared). The request for the page carries the address of this application as its Referer (checked in a real browser: a tab that is opened empty and pointed at a URL does), which is told to the API that this application talks to anyway; what must not travel is the secret of the link, and the page it opens sends nothing on (no resources, `Referrer-Policy: no-referrer`).
-                const tab = window.open("", "_blank");
-                if (tab !== null) {
-                  tab.opener = null;
-                }
-                void change
-                  .run(
-                    () =>
-                      client.post("/api/v1/invoices/{invoiceId}/print-link", {
-                        path: { invoiceId: invoice.id },
-                      }),
-                    // Asking for a print link is not a change to announce.
-                    { success: null },
-                  )
-                  .then((link) => {
-                    if (link === undefined) {
-                      tab?.close();
-                      return;
-                    }
-                    setPrinted(link.url);
-                    if (tab === null) {
-                      // The browser did not give a tab: the link is shown so that the user can open it.
-                      setBlocked(link.url);
-                    } else {
-                      tab.location.href = link.url;
-                    }
-                  });
-              }}
-            >
+            <Button disabled={change.pending} onClick={printing.print}>
               {t("invoicing.actions.print")}
             </Button>
           </Allowed>

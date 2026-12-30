@@ -229,6 +229,46 @@ const messages: Readonly<Record<string, string>> = {
   "invoicing.credit.unknown": "Non compris, faute d'état de paiement connu : {amount}.",
   "invoicing.credit.otherCurrencies":
     "Le client a aussi des factures dans d'autres devises, qui ne sont pas comptées.",
+  "invoicing.menu.creditNotes": "Avoirs",
+  "invoicing.creditNote.title": "Avoirs",
+  "invoicing.creditNote.none": "Pas encore d'avoir. Créez-en un à partir d'une facture confirmée.",
+  "invoicing.creditNote.statusConfirmed": "Confirmé",
+  "invoicing.creditNote.make": "Créer un avoir",
+  "invoicing.creditNote.created": "Le brouillon d'avoir a été créé.",
+  "invoicing.creditNote.open": "Ouvrir l'avoir",
+  "invoicing.creditNote.ofInvoice": "Avoirs de cette facture",
+  "invoicing.creditNote.more":
+    "Seuls les avoirs les plus récents sont affichés ({count}). La liste des avoirs les contient tous.",
+  "invoicing.field.correctedInvoice": "Facture corrigée",
+  "invoicing.field.reason": "Motif",
+  "invoicing.creditNote.mode": "Ce qui est crédité",
+  "invoicing.creditNote.modeAll": "Tout ce qui reste",
+  "invoicing.creditNote.modeChosen": "Lignes et montants choisis",
+  "invoicing.creditNote.byLine": "Lignes de la facture",
+  "invoicing.creditNote.byRate": "Montants hors TVA à un taux",
+  "invoicing.creditNote.creditLine": "Créditer {line} (quantité {quantity})",
+  "invoicing.creditNote.quantityOf": "Quantité à créditer de {line}",
+  "invoicing.creditNote.quantityHint":
+    "Une quantité vide crédite tout le reste de la ligne ; écrivez-la avec le signe de la ligne.",
+  "invoicing.creditNote.wholeOnly": "Créditée en entier : la ligne a un total saisi",
+  "invoicing.creditNote.addAmount": "Ajouter un montant",
+  "invoicing.creditNote.removeAmount": "Supprimer le montant {number}",
+  "invoicing.creditNote.rate": "Taux de TVA du montant {number}",
+  "invoicing.creditNote.narration": "Description du montant {number}",
+  "invoicing.creditNote.amount": "Montant hors TVA {number}",
+  "invoicing.creditNote.nothingChosen": "Choisissez une ligne ou ajoutez un montant.",
+  "invoicing.creditNote.change": "Modifier ce qui est crédité",
+  "invoicing.creditNote.keep": "Garder les lignes telles quelles",
+  "invoicing.creditNote.confirmTitle": "Confirmer cet avoir ?",
+  "invoicing.creditNote.confirmDetail":
+    "Il corrige la facture {number}, prend le numéro suivant de la série des avoirs et passe en lecture seule. Cette action est irréversible.",
+  "invoicing.creditNote.confirmed": "Avoir confirmé",
+  "invoicing.creditNote.deleteDetail":
+    "Ce brouillon d'avoir est supprimé définitivement. Cette action est irréversible.",
+  "invoicing.creditNote.reasonHint": "Enregistrez un motif pour confirmer.",
+  "invoicing.series.documentType": "Numérote",
+  "invoicing.series.typeInvoice": "Factures",
+  "invoicing.series.typeCreditNote": "Avoirs",
 };
 
 export default messages;

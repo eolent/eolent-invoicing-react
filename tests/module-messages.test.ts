@@ -9,7 +9,7 @@ const modules = [
   {
     name: "invoicing",
     messages: invoicingMessages,
-    labels: 10,
+    labels: 11,
     dynamic: ["status.active", "status.deactivated"],
   },
 ] as const;

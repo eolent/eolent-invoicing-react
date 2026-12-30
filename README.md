@@ -1,6 +1,6 @@
 # eolent-invoicing-react
 
-The React implementation of the **Invoicing** add-on module of [Eolent](https://github.com/eolent/eolent): the npm package [`@eolent/invoicing`](packages/invoicing/README.md), the screens of sellers with series and bank accounts, tax rates, the catalog (units, products, customer groups, price lists, customer settings) and sales invoices, as a frontend module for the Eolent shell.
+The React implementation of the **Invoicing** add-on module of [Eolent](https://github.com/eolent/eolent): the npm package [`@eolent/invoicing`](packages/invoicing/README.md), the screens of sellers with series and bank accounts, tax rates, the catalog (units, products, customer groups, price lists, customer settings), sales invoices and credit notes, as a frontend module for the Eolent shell.
 
 It is an add-on, not part of the kit (hub ADR 0013): it is built on the kit's published packages (`@eolent/api-client`, `@eolent/core`, `@eolent/shell`, `@eolent/ui` from [eolent-react](https://github.com/eolent/eolent-react)), which it takes as peer dependencies, and it is released together with the .NET module, [eolent-invoicing-dotnet](https://github.com/eolent/eolent-invoicing-dotnet), with the same version. Its API types are generated from that repository's golden OpenAPI description, which has the Invoicing operations and those of Parties (the screens search its companies). The backend needs both modules.
 
@@ -32,7 +32,7 @@ The module does not render a page of its own. An Eolent application's web projec
 
 What happens then:
 
-- `invoicingModule()` gives the registry the invoices, sellers, tax rates, units, products, customer groups, price lists and customer settings pages (`/invoices`, `/invoices/:id`, `/sellers`, ...), its menu entries, in the `sales` group, and the searches of the "Go to" palette. Each route and menu entry names a permission of the backend manifest, for example `Invoicing.Invoices.Read`.
+- `invoicingModule()` gives the registry the invoices, credit notes, sellers, tax rates, units, products, customer groups, price lists and customer settings pages (`/invoices`, `/invoices/:id`, `/credit-notes`, `/sellers`, ...), its menu entries, in the `sales` group, and the searches of the "Go to" palette. Each route and menu entry names a permission of the backend manifest, for example `Invoicing.Invoices.Read`.
 - The shell matches the address against the registered routes and renders the route's component in its layout. It shows only the menu entries whose permission the signed-in person holds (their access, `GET /api/v1/me/access`), and a route they may not open shows the shell's "no access" notice instead.
 - The screens call the API through the client of the provider, with the person's token, so the backend applies the tenant and the permissions; the screen hides what the person may not do, the backend refuses it.
 - The texts come from the catalog in the person's culture (English and Czech are in `invoicingMessages`, ten more languages load lazily from `invoicingLanguages`).

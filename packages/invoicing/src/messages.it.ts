@@ -229,6 +229,46 @@ const messages: Readonly<Record<string, string>> = {
   "invoicing.credit.unknown": "Non incluso, perché lo stato di pagamento non è noto: {amount}.",
   "invoicing.credit.otherCurrencies":
     "Il cliente ha anche fatture in altre valute, che non sono conteggiate.",
+  "invoicing.menu.creditNotes": "Note di credito",
+  "invoicing.creditNote.title": "Note di credito",
+  "invoicing.creditNote.none": "Ancora nessuna nota di credito. Creane una da una fattura confermata.",
+  "invoicing.creditNote.statusConfirmed": "Confermata",
+  "invoicing.creditNote.make": "Crea nota di credito",
+  "invoicing.creditNote.created": "La bozza della nota di credito è stata creata.",
+  "invoicing.creditNote.open": "Apri la nota di credito",
+  "invoicing.creditNote.ofInvoice": "Note di credito di questa fattura",
+  "invoicing.creditNote.more":
+    "Sono mostrate solo le note di credito più recenti ({count}). L’elenco delle note di credito le contiene tutte.",
+  "invoicing.field.correctedInvoice": "Fattura rettificata",
+  "invoicing.field.reason": "Motivo",
+  "invoicing.creditNote.mode": "Che cosa si accredita",
+  "invoicing.creditNote.modeAll": "Tutto ciò che resta",
+  "invoicing.creditNote.modeChosen": "Righe e importi scelti",
+  "invoicing.creditNote.byLine": "Righe della fattura",
+  "invoicing.creditNote.byRate": "Importi senza IVA a un'aliquota",
+  "invoicing.creditNote.creditLine": "Accredita {line} (quantità {quantity})",
+  "invoicing.creditNote.quantityOf": "Quantità da accreditare di {line}",
+  "invoicing.creditNote.quantityHint":
+    "Lascia vuota la quantità per accreditare tutto il resto della riga; scrivila con il segno della riga.",
+  "invoicing.creditNote.wholeOnly": "Accreditata per intero: la riga ha un totale digitato",
+  "invoicing.creditNote.addAmount": "Aggiungi un importo",
+  "invoicing.creditNote.removeAmount": "Rimuovi l'importo {number}",
+  "invoicing.creditNote.rate": "Aliquota IVA dell'importo {number}",
+  "invoicing.creditNote.narration": "Descrizione dell'importo {number}",
+  "invoicing.creditNote.amount": "Importo senza IVA {number}",
+  "invoicing.creditNote.nothingChosen": "Scegli una riga o aggiungi un importo.",
+  "invoicing.creditNote.change": "Cambia ciò che si accredita",
+  "invoicing.creditNote.keep": "Lascia le righe come sono",
+  "invoicing.creditNote.confirmTitle": "Confermare questa nota di credito?",
+  "invoicing.creditNote.confirmDetail":
+    "Rettifica la fattura {number}, prende il numero successivo della serie delle note di credito e diventa di sola lettura. Non si può annullare.",
+  "invoicing.creditNote.confirmed": "Nota di credito confermata",
+  "invoicing.creditNote.deleteDetail":
+    "Questa bozza di nota di credito viene rimossa definitivamente. Non si può annullare.",
+  "invoicing.creditNote.reasonHint": "Salva un motivo per confermare.",
+  "invoicing.series.documentType": "Numera",
+  "invoicing.series.typeInvoice": "Fatture",
+  "invoicing.series.typeCreditNote": "Note di credito",
 };
 
 export default messages;

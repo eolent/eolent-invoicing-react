@@ -230,6 +230,46 @@ const messages: Readonly<Record<string, string>> = {
   "invoicing.credit.unknown": "Niet meegeteld, omdat de betaalstatus niet bekend is: {amount}.",
   "invoicing.credit.otherCurrencies":
     "De klant heeft ook facturen in andere valuta's, die niet worden meegeteld.",
+  "invoicing.menu.creditNotes": "Creditnota's",
+  "invoicing.creditNote.title": "Creditnota's",
+  "invoicing.creditNote.none": "Nog geen creditnota's. Maak er een vanaf een bevestigde factuur.",
+  "invoicing.creditNote.statusConfirmed": "Bevestigd",
+  "invoicing.creditNote.make": "Creditnota maken",
+  "invoicing.creditNote.created": "De conceptcreditnota is gemaakt.",
+  "invoicing.creditNote.open": "Creditnota openen",
+  "invoicing.creditNote.ofInvoice": "Creditnota's van deze factuur",
+  "invoicing.creditNote.more":
+    "Alleen de nieuwste creditnota's worden getoond ({count}). In de lijst met creditnota's staan ze allemaal.",
+  "invoicing.field.correctedInvoice": "Gecorrigeerde factuur",
+  "invoicing.field.reason": "Reden",
+  "invoicing.creditNote.mode": "Wat wordt gecrediteerd",
+  "invoicing.creditNote.modeAll": "Alles wat overblijft",
+  "invoicing.creditNote.modeChosen": "Gekozen regels en bedragen",
+  "invoicing.creditNote.byLine": "Regels van de factuur",
+  "invoicing.creditNote.byRate": "Bedragen exclusief btw tegen een tarief",
+  "invoicing.creditNote.creditLine": "{line} crediteren (aantal {quantity})",
+  "invoicing.creditNote.quantityOf": "Te crediteren aantal van {line}",
+  "invoicing.creditNote.quantityHint":
+    "Laat een aantal leeg om de hele rest van de regel te crediteren; schrijf het met het teken van de regel.",
+  "invoicing.creditNote.wholeOnly": "Wordt geheel gecrediteerd: de regel heeft een ingevoerd totaal",
+  "invoicing.creditNote.addAmount": "Bedrag toevoegen",
+  "invoicing.creditNote.removeAmount": "Bedrag {number} verwijderen",
+  "invoicing.creditNote.rate": "Btw-tarief van bedrag {number}",
+  "invoicing.creditNote.narration": "Omschrijving van bedrag {number}",
+  "invoicing.creditNote.amount": "Bedrag exclusief btw {number}",
+  "invoicing.creditNote.nothingChosen": "Kies een regel of voeg een bedrag toe.",
+  "invoicing.creditNote.change": "Wijzigen wat wordt gecrediteerd",
+  "invoicing.creditNote.keep": "Regels laten zoals ze zijn",
+  "invoicing.creditNote.confirmTitle": "Deze creditnota bevestigen?",
+  "invoicing.creditNote.confirmDetail":
+    "Ze corrigeert factuur {number}, krijgt het volgende nummer van de creditnotareeks en wordt alleen-lezen. Dit kan niet ongedaan worden gemaakt.",
+  "invoicing.creditNote.confirmed": "Creditnota bevestigd",
+  "invoicing.creditNote.deleteDetail":
+    "Deze conceptcreditnota wordt definitief verwijderd. Dit kan niet ongedaan worden gemaakt.",
+  "invoicing.creditNote.reasonHint": "Sla een reden op om te bevestigen.",
+  "invoicing.series.documentType": "Nummert",
+  "invoicing.series.typeInvoice": "Facturen",
+  "invoicing.series.typeCreditNote": "Creditnota's",
 };
 
 export default messages;

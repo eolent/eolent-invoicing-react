@@ -86,6 +86,9 @@ export type InvoiceResponse = JsonBody<InvoicingPaths["/api/v1/invoices/{invoice
 /** The totals of an invoice as its lines are now, computed by the backend and saved nowhere. */
 export type InvoicePreviewResponse = JsonBody<InvoicingPaths["/api/v1/invoices/{invoiceId}/preview"]["get"]>;
 
+/** A credit note as the API shows it (`GET /api/v1/credit-notes/{creditNoteId}`): a draft or a confirmed one, with its lines and VAT rows; its amounts are signed differences. */
+export type CreditNoteResponse = JsonBody<InvoicingPaths["/api/v1/credit-notes/{creditNoteId}"]["get"]>;
+
 /** The create body of an invoice draft from the fields of a form. */
 export function asInvoiceBody(
   fields: Record<string, unknown>,
