@@ -54,6 +54,7 @@ What happens then:
 - `invoicingModule()` gives the registry the invoices, credit notes, sellers, tax rates, units, products, customer groups, price lists and customer settings pages (`/invoices`, `/invoices/:id`, `/credit-notes`, `/sellers`, ...), its menu entries, in the `sales` group, and the searches of the "Go to" palette. Each route and menu entry names a permission of the backend manifest, for example `Invoicing.Invoices.Read`.
 - The shell matches the address against the registered routes and renders the route's component in its layout. It shows only the menu entries whose permission the signed-in person holds (their access, `GET /api/v1/me/access`), and a route they may not open shows the shell's "no access" notice instead.
 - The screens call the API through the client of the provider, with the person's token, so the backend applies the tenant and the permissions; the screen hides what the person may not do, the backend refuses it.
+- The products page and the prices of a price list offer **Import from Excel** (the kit's dialog, `ListImport` of `@eolent/shell`) to who may import and manage the catalog; `invoicingMessages` names the columns.
 - The texts come from the catalog in the person's culture (English and Czech are in `invoicingMessages`, ten more languages load lazily from `invoicingLanguages`).
 
 The kit's ERP sample (`apps/erp-sample` in [eolent-react](https://github.com/eolent/eolent-react)) wires Parties and Invoicing exactly this way.

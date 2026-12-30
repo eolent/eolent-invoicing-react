@@ -6,6 +6,7 @@ Needs the backend `Eolent.Invoicing` with the same rules (discounts, instalments
 
 ### Added
 
+- **Import from Excel** on the products page (`Invoicing.Products.Import`) and in the prices of a price list (`Invoicing.ProductPrices.Import`), each with `Invoicing.Catalog.Manage`. A product names its unit, a price its product by code. Needs `Eolent.Invoicing` with the import, and a kit release whose `@eolent/shell` exports `ListImport`.
 - The invoice list shows the due date, payment state and outstanding amount, filters by payment state and due date, sorts by the due date, and has **Unpaid** and **Overdue** views as of the person's own day.
 - A draft takes a discount per line and on the whole invoice; instalments are edited as a whole, with a hint of what is missing to the total and a split into monthly amounts. A confirmed invoice shows them, the amount due and the next due date, and what was credited.
 - Customer settings have a payment term and a credit limit with its currency; a draft warns when the customer would be above the limit.

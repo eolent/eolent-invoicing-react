@@ -103,6 +103,7 @@ const messages: Readonly<Record<string, string>> = {
   "invoicing.field.customer": "Nabywca",
   "invoicing.field.group": "Grupa nabywców",
   "invoicing.field.product": "Produkt",
+  "invoicing.import.productCode": "Kod produktu",
   "invoicing.field.sku": "Kod",
   "invoicing.field.unit": "Jednostka",
   "invoicing.field.ratePercent": "Stawka",

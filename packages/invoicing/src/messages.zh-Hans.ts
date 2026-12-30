@@ -102,6 +102,7 @@ const messages: Readonly<Record<string, string>> = {
   "invoicing.field.customer": "客户",
   "invoicing.field.group": "客户组",
   "invoicing.field.product": "产品",
+  "invoicing.import.productCode": "产品代码",
   "invoicing.field.sku": "代码",
   "invoicing.field.unit": "单位",
   "invoicing.field.ratePercent": "税率",
