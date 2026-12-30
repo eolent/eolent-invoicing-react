@@ -237,6 +237,8 @@ const messages: Readonly<Record<string, string>> = {
   "invoicing.creditNote.created": "Se creó el borrador de la rectificativa.",
   "invoicing.creditNote.open": "Abrir la rectificativa",
   "invoicing.creditNote.ofInvoice": "Rectificativas de esta factura",
+  "invoicing.creditNote.more":
+    "Solo se muestran las facturas rectificativas más recientes ({count}). Todas están en la lista de facturas rectificativas.",
   "invoicing.field.correctedInvoice": "Factura rectificada",
   "invoicing.field.reason": "Motivo",
   "invoicing.creditNote.mode": "Qué se abona",

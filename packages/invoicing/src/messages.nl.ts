@@ -238,6 +238,8 @@ const messages: Readonly<Record<string, string>> = {
   "invoicing.creditNote.created": "De conceptcreditnota is gemaakt.",
   "invoicing.creditNote.open": "Creditnota openen",
   "invoicing.creditNote.ofInvoice": "Creditnota's van deze factuur",
+  "invoicing.creditNote.more":
+    "Alleen de nieuwste creditnota's worden getoond ({count}). In de lijst met creditnota's staan ze allemaal.",
   "invoicing.field.correctedInvoice": "Gecorrigeerde factuur",
   "invoicing.field.reason": "Reden",
   "invoicing.creditNote.mode": "Wat wordt gecrediteerd",

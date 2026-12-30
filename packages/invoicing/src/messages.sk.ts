@@ -229,6 +229,8 @@ const messages: Readonly<Record<string, string>> = {
   "invoicing.creditNote.created": "Koncept dobropisu bol vytvorený.",
   "invoicing.creditNote.open": "Otvoriť dobropis",
   "invoicing.creditNote.ofInvoice": "Dobropisy tejto faktúry",
+  "invoicing.creditNote.more":
+    "Zobrazené sú len najnovšie dobropisy ({count}). Všetky sú v zozname dobropisov.",
   "invoicing.field.correctedInvoice": "Opravovaná faktúra",
   "invoicing.field.reason": "Dôvod",
   "invoicing.creditNote.mode": "Čo sa dobropisuje",

@@ -237,6 +237,8 @@ const messages: Readonly<Record<string, string>> = {
   "invoicing.creditNote.created": "Le brouillon d'avoir a été créé.",
   "invoicing.creditNote.open": "Ouvrir l'avoir",
   "invoicing.creditNote.ofInvoice": "Avoirs de cette facture",
+  "invoicing.creditNote.more":
+    "Seuls les avoirs les plus récents sont affichés ({count}). La liste des avoirs les contient tous.",
   "invoicing.field.correctedInvoice": "Facture corrigée",
   "invoicing.field.reason": "Motif",
   "invoicing.creditNote.mode": "Ce qui est crédité",

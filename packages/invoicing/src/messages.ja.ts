@@ -231,6 +231,8 @@ const messages: Readonly<Record<string, string>> = {
   "invoicing.creditNote.created": "貸方票の下書きを作成しました。",
   "invoicing.creditNote.open": "貸方票を開く",
   "invoicing.creditNote.ofInvoice": "この請求書の貸方票",
+  "invoicing.creditNote.more":
+    "新しい貸方票のみを表示しています（{count} 件）。すべての貸方票は貸方票の一覧にあります。",
   "invoicing.field.correctedInvoice": "訂正対象の請求書",
   "invoicing.field.reason": "理由",
   "invoicing.creditNote.mode": "貸方計上の対象",

@@ -106,6 +106,12 @@ function Existing(props: { readonly invoice: InvoiceResponse }): ReactNode {
           </Text>
         </Stack>
       ))}
+      {/* One page is shown; there may be more, since an amount at a rate can be small (CN3, CN5). */}
+      {result.value.nextCursor === null ? null : (
+        <Text size="sm" tone="muted">
+          {t("invoicing.creditNote.more", { count: result.value.items.length })}
+        </Text>
+      )}
     </Stack>
   );
 }

@@ -2122,6 +2122,89 @@ describe("the invoices screen", () => {
     return within(await screen.findByRole("dialog", { name: "Make a credit note", hidden: true }));
   }
 
+  it("says that there are more credit notes of the invoice than it shows", async () => {
+    await open(
+      {
+        ...noteAnswers(() => creditNote),
+        "GET /api/v1/credit-notes": () => ({ items: [creditNote], nextCursor: "next" }),
+      },
+      crediting,
+      "20261001",
+    );
+    expect(await screen.findByText(/Only the newest credit notes are shown \(1\)/)).toBeTruthy();
+  });
+
+  it("says nothing about more credit notes when all of the invoice are shown", async () => {
+    await open(
+      noteAnswers(() => creditNote),
+      crediting,
+      "20261001",
+    );
+    expect(await screen.findByRole("heading", { name: "Credit notes of this invoice" })).toBeTruthy();
+    expect(screen.queryByText(/Only the newest credit notes/)).toBeNull();
+  });
+
+  it("says that someone else changed the credit note, keeps what was typed and sends the new version", async () => {
+    let current: Record<string, unknown> = creditNote;
+    let refuse = true;
+    const calls = await openNote({
+      ...noteAnswers(() => current),
+      "PATCH /api/v1/credit-notes/{creditNoteId}": () => {
+        if (refuse) {
+          refuse = false;
+          current = { ...creditNote, version: "c2" };
+          throw problem(412, "Eolent.PreconditionFailed");
+        }
+        return current;
+      },
+    });
+    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Returned" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Someone changed this record")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Load the current version" }));
+    await waitFor(() => {
+      expect(screen.queryByText("Someone changed this record")).toBeNull();
+    });
+    expect((await screen.findByLabelText<HTMLTextAreaElement>("Reason")).value).toBe("Returned");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      const patches = calls.filter((call) => call.method === "PATCH");
+      expect(patches).toHaveLength(2);
+      expect(patches.at(-1)?.options).toMatchObject({
+        headers: { "If-Match": '"c2"' },
+        body: { reason: "Returned" },
+      });
+    });
+  });
+
+  it("shows the link to the printable page of a credit note when the browser gives no tab", async () => {
+    const opened = vi.spyOn(window, "open").mockImplementation(() => null);
+    try {
+      await openNote(
+        {
+          ...noteAnswers(() => ({
+            ...creditNote,
+            status: "confirmed",
+            documentNumber: "D20261001",
+            reason: "Returned",
+          })),
+          "POST /api/v1/credit-notes/{creditNoteId}/print-link": () => ({
+            url: "https://api.example/api/v1/print/note",
+            expiresAt: "2026-12-01T10:01:00Z",
+          }),
+        },
+        crediting,
+        "D20261001",
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Print" }));
+      expect(
+        (await screen.findByRole("link", { name: "Open the printable page" })).getAttribute("href"),
+      ).toBe("https://api.example/api/v1/print/note");
+    } finally {
+      opened.mockRestore();
+    }
+  });
+
   it("makes a credit note of everything that remains, with a key, and links to it", async () => {
     const calls = await open(
       {

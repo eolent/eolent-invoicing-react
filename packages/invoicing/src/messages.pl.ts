@@ -231,6 +231,8 @@ const messages: Readonly<Record<string, string>> = {
   "invoicing.creditNote.created": "Utworzono szkic faktury korygującej.",
   "invoicing.creditNote.open": "Otwórz fakturę korygującą",
   "invoicing.creditNote.ofInvoice": "Korekty tej faktury",
+  "invoicing.creditNote.more":
+    "Pokazano tylko najnowsze faktury korygujące ({count}). Wszystkie są na liście faktur korygujących.",
   "invoicing.field.correctedInvoice": "Korygowana faktura",
   "invoicing.field.reason": "Przyczyna",
   "invoicing.creditNote.mode": "Co jest korygowane",

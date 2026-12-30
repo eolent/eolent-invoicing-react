@@ -223,6 +223,7 @@ const messages: Readonly<Record<string, string>> = {
   "invoicing.creditNote.created": "红字发票草稿已创建。",
   "invoicing.creditNote.open": "打开红字发票",
   "invoicing.creditNote.ofInvoice": "此发票的红字发票",
+  "invoicing.creditNote.more": "仅显示最新的红字发票（{count} 张）。红字发票列表中包含全部。",
   "invoicing.field.correctedInvoice": "被更正的发票",
   "invoicing.field.reason": "原因",
   "invoicing.creditNote.mode": "红冲内容",

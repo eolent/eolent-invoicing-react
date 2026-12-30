@@ -11,6 +11,7 @@ Needs the backend `Eolent.Invoicing` with the same rules (discounts, instalments
 - Customer settings have a payment term and a credit limit with its currency; a draft warns when the customer would be above the limit.
 - Credit notes: a list and a record (`CreditNotesPage`, `/credit-notes`), made from a confirmed invoice (everything that remains, lines, or amounts at a rate), edited, confirmed, printed and deleted; an invoice lists its credit notes and shows the credited total; a number series can be added for credit notes.
 - An invoice created from another module says so; a price agreed there is marked, and the currency of such a draft cannot be changed.
+- The credit notes of an invoice say when there are more than the 100 shown.
 
 ### Fixed
 

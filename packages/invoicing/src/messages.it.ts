@@ -237,6 +237,8 @@ const messages: Readonly<Record<string, string>> = {
   "invoicing.creditNote.created": "La bozza della nota di credito è stata creata.",
   "invoicing.creditNote.open": "Apri la nota di credito",
   "invoicing.creditNote.ofInvoice": "Note di credito di questa fattura",
+  "invoicing.creditNote.more":
+    "Sono mostrate solo le note di credito più recenti ({count}). L’elenco delle note di credito le contiene tutte.",
   "invoicing.field.correctedInvoice": "Fattura rettificata",
   "invoicing.field.reason": "Motivo",
   "invoicing.creditNote.mode": "Che cosa si accredita",
