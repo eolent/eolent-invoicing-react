@@ -2,7 +2,8 @@
 // The properties a list operation can be filtered by (x-eolent-filterable), by path.
 export interface FilterableProperties {
   "/api/v1/companies": "status";
-  "/api/v1/invoices": "sellerId" | "customerCompanyId" | "status" | "issuedFrom" | "issuedTo";
+  "/api/v1/credit-notes": "correctedInvoiceId" | "sellerId" | "customerCompanyId" | "status" | "issuedFrom" | "issuedTo" | "taxPointFrom" | "taxPointTo";
+  "/api/v1/invoices": "sellerId" | "customerCompanyId" | "status" | "issuedFrom" | "issuedTo" | "paymentState" | "dueDate" | "unpaid" | "overdue";
   "/api/v1/memberships": "companyId" | "personId" | "relationshipNameId" | "asOf";
   "/api/v1/people": "status";
 }

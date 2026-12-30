@@ -39,8 +39,12 @@ import {
 import { useClient } from "./client.tsx";
 import { useMoney, useNumber } from "./money.ts";
 import { useCompanyNames } from "./picker.tsx";
+import { CreditWarning } from "./credit-warning.tsx";
+import { localDay } from "./dates.ts";
+import { Instalments } from "./instalments.tsx";
+import { longPaymentTermDays } from "./settings.tsx";
 import { asLineBody, asLinePatch, paymentMethodOptions } from "./types.ts";
-import type { InvoiceResponse } from "./types.ts";
+import type { InvoicePreviewResponse, InvoiceResponse } from "./types.ts";
 
 const headerNames = [
   "currency",
@@ -53,6 +57,7 @@ const headerNames = [
   "note",
   "conversionRate",
   "paymentMethod",
+  "discountPercent",
 ] as const;
 
 /** The editor of one invoice: a draft is changed (header and lines) with the totals the backend computes after every change, confirmed (it takes its number) and printed through a print link; a confirmed invoice is read only. */
@@ -65,7 +70,13 @@ export function InvoiceEditor(props: {
   const t = useT();
   const client = useClient();
   const { result, reload } = useResource(
-    (signal) => client.get("/api/v1/invoices/{invoiceId}", { path: { invoiceId: props.id }, signal }),
+    (signal) =>
+      // What is due of a schedule of instalments is asked for the person's own day.
+      client.get("/api/v1/invoices/{invoiceId}", {
+        path: { invoiceId: props.id },
+        query: { asOf: localDay() },
+        signal,
+      }),
     [client, props.id],
   );
   if (result.state === "loading") {
@@ -100,6 +111,16 @@ function Loaded(props: {
   const { invoice } = props;
   const draft = invoice.status === "draft";
   const customer = useCompanyNames([invoice.customerCompanyId])(invoice.customerCompanyId);
+  const client = useClient();
+  // The totals of a draft are computed by the backend, read again after every change; the schedule of instalments compares itself with them.
+  const preview = useResource(
+    async (signal) =>
+      draft
+        ? client.get("/api/v1/invoices/{invoiceId}/preview", { path: { invoiceId: invoice.id }, signal })
+        : undefined,
+    [client, invoice.id, invoice.version, draft],
+  );
+  const previewed = preview.result.state === "done" ? preview.result.value : undefined;
   return (
     <Section
       title={
@@ -129,29 +150,51 @@ function Loaded(props: {
           <Text size="base" tone="muted">
             {customer}
           </Text>
+          {invoice.source ? (
+            <Text size="sm" tone="muted">
+              {t("invoicing.source.createdFrom", {
+                module: invoice.source.module,
+                type: invoice.source.type,
+                label: invoice.source.label ?? invoice.source.id,
+              })}
+            </Text>
+          ) : null}
+          {draft ? <CreditWarning invoice={invoice} /> : null}
           {draft ? (
             <Header invoice={invoice} onSaved={props.onChanged} onReload={props.onReload} />
           ) : (
             <ReadOnlyHeader invoice={invoice} />
           )}
           <Lines invoice={invoice} draft={draft} onChanged={props.onChanged} onReload={props.onReload} />
+          <Instalments
+            invoice={invoice}
+            grandTotal={draft ? previewed?.grandTotal : (invoice.grandTotal ?? undefined)}
+            onChanged={props.onChanged}
+            onReload={props.onReload}
+          />
         </Stack>
         {/* The summary stays in view beside the lines on a wide window, and follows them on a narrow one. */}
         <Aside sticky="lg">
-          <Totals invoice={invoice} draft={draft} money={money} />
+          {draft && preview.result.state === "failed" ? (
+            <ProblemAlert problem={preview.result.problem} onRetry={preview.reload} />
+          ) : (
+            <Totals invoice={invoice} draft={draft} preview={previewed} money={money} />
+          )}
         </Aside>
       </Columns>
     </Section>
   );
 }
 
-function paymentStateLabel(t: (key: string) => string, state: string): string {
+/** The text of a payment state; a value this version does not know is shown as it is. */
+export function paymentStateLabel(t: (key: string) => string, state: string): string {
   return ["unpaid", "partlyPaid", "paid"].includes(state) ? t(`invoicing.paymentState.${state}`) : state;
 }
 
 function ReadOnlyHeader(props: { readonly invoice: InvoiceResponse }): ReactNode {
   const t = useT();
   const date = useDate();
+  const number = useNumber();
   const { invoice } = props;
   // An optional field that has no value is left out rather than shown as a label over nothing.
   const rows = (
@@ -167,10 +210,17 @@ function ReadOnlyHeader(props: { readonly invoice: InvoiceResponse }): ReactNode
       ],
       ["invoicing.field.printLanguage", invoice.printLanguage ?? ""],
       ["invoicing.field.note", invoice.note ?? ""],
+      [
+        "invoicing.field.documentDiscount",
+        invoice.discountPercent ? `${number(invoice.discountPercent)} %` : "",
+      ],
     ] as const
   ).filter(
     ([label, value]) =>
-      value !== "" || !["invoicing.field.printLanguage", "invoicing.field.note"].includes(label),
+      value !== "" ||
+      !["invoicing.field.printLanguage", "invoicing.field.note", "invoicing.field.documentDiscount"].includes(
+        label,
+      ),
   );
   return (
     <DetailList
@@ -219,7 +269,11 @@ function Header(props: {
     note: invoice.note ?? "",
     conversionRate: String(invoice.conversionRate),
     paymentMethod: invoice.paymentMethod,
+    discountPercent: invoice.discountPercent ? String(invoice.discountPercent) : "",
   };
+  // An agreed price is in the currency it was agreed in (PRD O4), and a schedule of instalments decides the due date (IP1): the backend refuses a change of either.
+  const agreed = invoice.lines.some((line) => line.agreedPrice);
+  const scheduled = invoice.instalments.length > 0;
   const iso = useIsoSuggestions();
   const [edits, setEdits] = useState<Values>({});
   const [reverse, setReverse] = useState<boolean | undefined>(undefined);
@@ -232,13 +286,26 @@ function Header(props: {
     {
       name: "currency",
       label: t("invoicing.field.currency"),
-      help: t("invoicing.help.currency"),
-      suggestions: iso.currencies,
+      ...(agreed
+        ? { readOnly: true, help: t("invoicing.help.currencyAgreed") }
+        : { help: t("invoicing.help.currency"), suggestions: iso.currencies }),
     },
     { name: "issueDate", label: t("invoicing.field.issueDate"), type: "date" },
     { name: "taxPointDate", label: t("invoicing.field.taxPointDate"), type: "date" },
-    { name: "dueDate", label: t("invoicing.field.dueDate"), type: "date" },
-    { name: "paymentTermDays", label: t("invoicing.field.paymentTerm"), type: "integer" },
+    {
+      name: "dueDate",
+      label: t("invoicing.field.dueDate"),
+      type: "date",
+      ...(scheduled
+        ? { readOnly: true, display: "date" as const, help: t("invoicing.help.dueFromInstalments") }
+        : {}),
+    },
+    {
+      name: "paymentTermDays",
+      label: t("invoicing.field.paymentTerm"),
+      type: "integer",
+      ...(Number(values.paymentTermDays) > longPaymentTermDays ? { help: t("invoicing.terms.long") } : {}),
+    },
     {
       name: "printLanguage",
       label: t("invoicing.field.printLanguage"),
@@ -255,6 +322,7 @@ function Header(props: {
       ],
     },
     { name: "conversionRate", label: t("invoicing.field.conversionRate"), type: "decimal" },
+    { name: "discountPercent", label: t("invoicing.field.documentDiscount"), type: "decimal" },
     {
       name: "paymentMethod",
       label: t("invoicing.field.paymentMethod"),
@@ -279,6 +347,9 @@ function Header(props: {
         }
         if (changed.conversionRate !== undefined) {
           body.conversionRate = numberOrNull(changed.conversionRate ?? undefined);
+        }
+        if (changed.discountPercent !== undefined) {
+          body.discountPercent = numberOrNull(changed.discountPercent ?? undefined);
         }
         if (reverse !== undefined) {
           body.isReverseCharge = reverse;
@@ -430,7 +501,7 @@ function Lines(props: {
       setPriceNote(undefined);
     }
     if (name === "productId" && value !== "") {
-      // The backend says which price applies to the product on this invoice (the list of the customer's group, or none): it is offered, the user can type another.
+      // The backend says which price applies to the product on this invoice (the list of the customer's group, or none): it is offered; where one applies, the backend uses it whatever is typed (P4).
       void client
         .get("/api/v1/invoices/{invoiceId}/price", {
           path: { invoiceId: invoice.id },
@@ -442,10 +513,10 @@ function Lines(props: {
           }
           const price = answer as { found: boolean; unitPrice: number | null };
           if (price.found && price.unitPrice !== null) {
-            if (typedPrice.current) {
-              return;
+            // What the user typed meanwhile stays in the field; the hint says that the price of the list replaces it.
+            if (!typedPrice.current) {
+              setValues((previous) => ({ ...previous, unitPrice: String(price.unitPrice) }));
             }
-            setValues((previous) => ({ ...previous, unitPrice: String(price.unitPrice) }));
             setPriceNote(t("invoicing.lines.priceFromList"));
           } else {
             setPriceNote(t("invoicing.lines.noPrice"));
@@ -472,7 +543,9 @@ function Lines(props: {
               narration: line.narration,
               quantity: line.quantity,
               unitPrice: line.unitPrice,
-              lineTotal: null,
+              // A line without a unit price has a typed total, and no discount.
+              lineTotal: line.unitPrice === null ? line.lineTotal : null,
+              discountPercent: line.unitPrice === null ? null : line.discountPercent,
               taxRateId: line.taxRateId,
             }),
             // Its own key: this function lives in the toast, longer than the render that made it, and the key of the form may have been renewed by a line added meanwhile.
@@ -488,6 +561,8 @@ function Lines(props: {
         }
       });
   };
+  // A line with a price agreed in the source cannot be taken back (the agreement cannot be sent again): it asks first.
+  const [removing, setRemoving] = useState<InvoiceResponse["lines"][number] | undefined>(undefined);
   const remove = (line: InvoiceResponse["lines"][number]): void => {
     void change
       .run(
@@ -500,15 +575,20 @@ function Lines(props: {
         },
         {
           success: t("invoicing.lines.removed"),
-          undo: {
-            label: t("invoicing.lines.undo"),
-            run: () => {
-              restore(line);
-            },
-          },
+          ...(line.agreedPrice
+            ? {}
+            : {
+                undo: {
+                  label: t("invoicing.lines.undo"),
+                  run: () => {
+                    restore(line);
+                  },
+                },
+              }),
         },
       )
       .then((done) => {
+        setRemoving(undefined);
         if (done !== undefined) {
           props.onChanged();
         }
@@ -530,6 +610,7 @@ function Lines(props: {
     { name: "quantity", label: t("invoicing.field.quantity"), type: "decimal" },
     { name: "unitPrice", label: t("invoicing.field.unitPrice"), help: priceNote, type: "decimal" },
     { name: "taxRateId", label: t("invoicing.field.taxRate"), type: "select", options: rateOptions },
+    { name: "discountPercent", label: t("invoicing.field.discount"), type: "decimal" },
   ];
   return (
     <Stack>
@@ -542,6 +623,7 @@ function Lines(props: {
             <TableHead>{t("invoicing.field.quantity")}</TableHead>
             <TableHead>{t("invoicing.field.unitPrice")}</TableHead>
             <TableHead>{t("invoicing.field.taxRate")}</TableHead>
+            <TableHead>{t("invoicing.field.discount")}</TableHead>
             <TableHead>{t("invoicing.field.lineTotal")}</TableHead>
             <TableHead />
           </TableRow>
@@ -565,10 +647,23 @@ function Lines(props: {
               />
             ) : (
               <TableRow key={line.id}>
-                <TableCell>{line.narration}</TableCell>
+                <TableCell>
+                  {line.narration}
+                  {line.agreedPrice ? (
+                    <>
+                      {" "}
+                      <Badge variant="outline">{t("invoicing.lines.agreedPrice")}</Badge>
+                    </>
+                  ) : null}
+                </TableCell>
                 <TableCell>{number(line.quantity)}</TableCell>
                 <TableCell>{money(line.unitPrice, invoice.currency)}</TableCell>
                 <TableCell>{number(line.taxRatePercent)} %</TableCell>
+                <TableCell>
+                  {line.discountPercent
+                    ? `${number(line.discountPercent)} % (${money(-line.discountAmount, invoice.currency)})`
+                    : ""}
+                </TableCell>
                 <TableCell>{money(line.lineTotal, invoice.currency)}</TableCell>
                 <TableCell>
                   <RowActions>
@@ -590,7 +685,11 @@ function Lines(props: {
                         variant="ghost"
                         disabled={change.pending}
                         onClick={() => {
-                          remove(line);
+                          if (line.agreedPrice) {
+                            setRemoving(line);
+                          } else {
+                            remove(line);
+                          }
                         }}
                       >
                         {t("invoicing.lines.remove")}
@@ -603,6 +702,24 @@ function Lines(props: {
           )}
         </TableBody>
       </Table>
+      <ConfirmDialog
+        open={removing !== undefined}
+        title={t("invoicing.lines.removeAgreed.title")}
+        confirmLabel={t("invoicing.lines.remove")}
+        cancelLabel={t("invoicing.cancel")}
+        destructive
+        pending={change.pending}
+        onConfirm={() => {
+          if (removing !== undefined) {
+            remove(removing);
+          }
+        }}
+        onCancel={() => {
+          setRemoving(undefined);
+        }}
+      >
+        {t("invoicing.lines.removeAgreed.detail")}
+      </ConfirmDialog>
       {props.draft ? (
         <Allowed permission="Invoicing.Invoices.Update">
           <form
@@ -621,6 +738,7 @@ function Lines(props: {
                         unitPrice: numberOrNull(values.unitPrice),
                         lineTotal: null,
                         taxRateId: (values.taxRateId ?? "") || null,
+                        discountPercent: numberOrNull(values.discountPercent),
                       }),
                       headers: { "If-Match": ifMatch(invoice), "Idempotency-Key": key },
                     }),
@@ -663,7 +781,7 @@ function Lines(props: {
   );
 }
 
-const lineNames = ["narration", "quantity", "unitPrice", "taxRateId"] as const;
+const lineNames = ["narration", "quantity", "unitPrice", "taxRateId", "discountPercent"] as const;
 
 /**
  * The row of a line that is being changed in place: its cells are fields (a merge patch of only what changed is sent, with the invoice's version in `If-Match`), Enter saves and Escape cancels. A refused
@@ -703,6 +821,7 @@ function EditLineRow(props: {
     quantity: String(line?.quantity ?? ""),
     unitPrice: String(line?.unitPrice ?? ""),
     taxRateId: line?.taxRateId ?? "",
+    discountPercent: line?.discountPercent ? String(line.discountPercent) : "",
   };
   const [edits, setEdits] = useState<Values>({});
   const values: Values = { ...original, ...edits };
@@ -711,7 +830,12 @@ function EditLineRow(props: {
     setEdits((previous) => ({ ...previous, [name]: event.target.value }));
   };
   const disabled = change.pending || !allowed;
-  const cell = (name: (typeof lineNames)[number], label: string, numeric: boolean): ReactNode => {
+  const cell = (
+    name: (typeof lineNames)[number],
+    label: string,
+    numeric: boolean,
+    hint?: string,
+  ): ReactNode => {
     const error = change.fields[name];
     const id = `${formId}-${name}`;
     const common = {
@@ -741,6 +865,11 @@ function EditLineRow(props: {
               ref={name === "narration" ? first : undefined}
               {...(numeric ? { inputMode: "decimal" as const, numeric: true } : {})}
             />
+          )}
+          {hint === undefined ? null : (
+            <Text size="sm" tone="muted">
+              {hint}
+            </Text>
           )}
           {error === undefined ? null : (
             <Text id={`${id}-error`} size="sm" tone="destructive">
@@ -772,8 +901,14 @@ function EditLineRow(props: {
       >
         {cell("narration", t("invoicing.field.narration"), false)}
         {cell("quantity", t("invoicing.field.quantity"), true)}
-        {cell("unitPrice", t("invoicing.field.unitPrice"), true)}
+        {cell(
+          "unitPrice",
+          t("invoicing.field.unitPrice"),
+          true,
+          line?.agreedPrice ? t("invoicing.lines.agreedHint") : undefined,
+        )}
         {cell("taxRateId", t("invoicing.field.taxRate"), false)}
+        {cell("discountPercent", t("invoicing.field.discount"), true)}
         <TableCell numeric valign="top">
           {line === undefined ? null : money(line.lineTotal, invoice.currency)}
         </TableCell>
@@ -794,6 +929,9 @@ function EditLineRow(props: {
               }
               if (changed.unitPrice !== undefined) {
                 body.unitPrice = numberOrNull(changed.unitPrice ?? undefined);
+              }
+              if (changed.discountPercent !== undefined) {
+                body.discountPercent = numberOrNull(changed.discountPercent ?? undefined);
               }
               void change
                 .run(() =>
@@ -829,7 +967,7 @@ function EditLineRow(props: {
       </TableRow>
       {change.stale || change.problem !== undefined ? (
         <TableRow>
-          <TableCell colSpan={6}>
+          <TableCell colSpan={7}>
             <Stack gap="sm">
               <StaleNotice
                 stale={change.stale}
@@ -856,27 +994,21 @@ function EditLineRow(props: {
 function Totals(props: {
   readonly invoice: InvoiceResponse;
   readonly draft: boolean;
+  readonly preview: InvoicePreviewResponse | undefined;
   readonly money: ReturnType<typeof useMoney>;
 }): ReactNode {
   const t = useT();
-  const client = useClient();
   const date = useDate();
+  const number = useNumber();
   const { invoice, money } = props;
-  const preview = useResource(
-    async (signal) =>
-      props.draft
-        ? client.get("/api/v1/invoices/{invoiceId}/preview", { path: { invoiceId: invoice.id }, signal })
-        : undefined,
-    [client, invoice.id, invoice.version, props.draft],
-  );
   const totals = props.draft
-    ? preview.result.state === "done"
-      ? preview.result.value
-      : undefined
-    : { totalLines: invoice.totalLines, grandTotal: invoice.grandTotal, vatRows: invoice.vatRows };
-  if (props.draft && preview.result.state === "failed") {
-    return <ProblemAlert problem={preview.result.problem} onRetry={preview.reload} />;
-  }
+    ? props.preview
+    : {
+        totalLines: invoice.totalLines,
+        grandTotal: invoice.grandTotal,
+        vatRows: invoice.vatRows,
+        subtotal: invoice.subtotal,
+      };
   if (totals === undefined) {
     return <Spinner label={t("shell.loading")} />;
   }
@@ -884,6 +1016,25 @@ function Totals(props: {
     <Panel data-testid="totals" aria-label={t("invoicing.totals.title")}>
       <Heading level={3}>{t("invoicing.totals.title")}</Heading>
       <DetailList gap="xs" size="base">
+        {invoice.discountPercent ? (
+          <>
+            <Detail look="row" label={t("invoicing.field.subtotal")}>
+              {money(totals.subtotal, invoice.currency)}
+            </Detail>
+            {totals.vatRows.map((row) => (
+              <Detail
+                key={row.ratePercent}
+                look="row"
+                label={t("invoicing.totals.discountRow", {
+                  percent: number(invoice.discountPercent),
+                  rate: number(row.ratePercent),
+                })}
+              >
+                {money(row.discount === 0 ? 0 : -row.discount, invoice.currency)}
+              </Detail>
+            ))}
+          </>
+        ) : null}
         <Detail look="row" label={t("invoicing.field.totalLines")}>
           {money(totals.totalLines, invoice.currency)}
         </Detail>
@@ -902,6 +1053,11 @@ function Totals(props: {
         <Detail look="total" label={t("invoicing.field.grandTotal")}>
           {money(totals.grandTotal, invoice.currency)}
         </Detail>
+        {!props.draft && invoice.creditedTotal ? (
+          <Detail look="row" label={t("invoicing.field.creditedTotal")}>
+            {money(invoice.creditedTotal, invoice.currency)}
+          </Detail>
+        ) : null}
         {invoice.dueDate === "" ? null : (
           <Detail look="row" label={t("invoicing.field.dueDate")}>
             {date(invoice.dueDate)}
@@ -911,6 +1067,21 @@ function Totals(props: {
           <Detail look="row" label={t("invoicing.field.paymentState")}>
             {paymentStateLabel(t, invoice.paymentState)}
             {invoice.paidAmount === null ? "" : ` (${money(invoice.paidAmount, invoice.currency)})`}
+          </Detail>
+        )}
+        {props.draft || invoice.outstanding === null ? null : (
+          <Detail look="row" label={t("invoicing.field.outstanding")}>
+            {money(invoice.outstanding, invoice.currency)}
+          </Detail>
+        )}
+        {props.draft || invoice.amountDue === null ? null : (
+          <Detail look="row" label={t("invoicing.field.amountDue")}>
+            {money(invoice.amountDue, invoice.currency)}
+          </Detail>
+        )}
+        {props.draft || invoice.nextDueDate === null ? null : (
+          <Detail look="row" label={t("invoicing.field.nextDueDate")}>
+            {date(invoice.nextDueDate)}
           </Detail>
         )}
       </DetailList>
