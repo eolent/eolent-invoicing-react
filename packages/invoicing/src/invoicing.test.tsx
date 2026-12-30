@@ -2144,6 +2144,43 @@ describe("the invoices screen", () => {
     expect(screen.queryByText(/Only the newest credit notes/)).toBeNull();
   });
 
+  it.each([null, "", " "])("does not offer to confirm a credit note whose reason is %j", async (reason) => {
+    await openNote(noteAnswers(() => ({ ...creditNote, reason })));
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", { name: "Confirm and take the number" }).disabled,
+    ).toBe(true);
+  });
+
+  it("marks the tax point date when the server refuses a credit note without one", async () => {
+    const calls = await open(
+      {
+        ...noteAnswers(() => creditNote),
+        "POST /api/v1/invoices/{invoiceId}/credit-notes": () => {
+          throw new ApiError({
+            type: "urn:eolent:error:Eolent.Validation",
+            title: "Refused",
+            status: 400,
+            code: "Eolent.Validation",
+            traceId: "trace-1",
+            errors: [
+              {
+                code: "Eolent.Validation.Required",
+                pointer: "/taxPointDate",
+                detail: "A value is required.",
+              },
+            ] as unknown as Record<string, never>[],
+          });
+        },
+      },
+      crediting,
+      "20261001",
+    );
+    const dialog = await makeCreditNote(calls);
+    fireEvent.click(dialog.getByRole("button", { name: "Create", hidden: true }));
+    expect(await dialog.findByText("A value is required.")).toBeTruthy();
+    expect(dialog.getByLabelText(/^Tax point date/).getAttribute("aria-invalid")).toBe("true");
+  });
+
   it("says that someone else changed the credit note, keeps what was typed and sends the new version", async () => {
     let current: Record<string, unknown> = creditNote;
     let refuse = true;

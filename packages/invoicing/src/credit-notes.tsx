@@ -334,7 +334,7 @@ function Loaded(props: {
           </Text>
         </Stack>
         {draft && allowed ? (
-          // Keyed by the record: what was typed stays when the draft changes elsewhere, until the person loads it.
+          // The credit note around it is keyed by the record, so what was typed stays when the draft changes elsewhere, until the person loads it.
           <DraftForm note={note} onSaved={props.onChanged} onReload={props.onReload} />
         ) : (
           <DetailList columns={{ base: 2 }} gap="xl" rowGap="xs" size="base">
@@ -638,14 +638,14 @@ function Actions(props: {
           <>
             <Allowed permission="Invoicing.CreditNotes.Confirm">
               <Button
-                disabled={change.pending || note.reason === null}
+                disabled={change.pending || !note.reason?.trim()}
                 onClick={() => {
                   setAsking("confirm");
                 }}
               >
                 {t("invoicing.actions.confirm")}
               </Button>
-              {note.reason === null ? (
+              {!note.reason?.trim() ? (
                 <Text size="base" tone="muted">
                   {t("invoicing.creditNote.reasonHint")}
                 </Text>
