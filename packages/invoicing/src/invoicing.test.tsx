@@ -9,6 +9,7 @@ import { AccessProvider } from "@eolent/core/react";
 import { I18nProvider, ToastProvider, createTranslator, shellMessages } from "@eolent/shell";
 import type { ReactNode } from "react";
 import {
+  CreditNotesPage,
   CustomerSettingsPage,
   InvoicesPage,
   InvoicingClientProvider,
@@ -217,6 +218,16 @@ describe("the module", () => {
     });
     // The eight screens, the invoice page at `/invoices/:id` and the seller page at `/sellers/:id`.
     expect(registry.routes(bookkeeper).length).toBe(10);
+    const credits = createAccess({
+      tenantId: "t",
+      permissions: ["Invoicing.CreditNotes.Read"],
+      features: {},
+    });
+    expect(registry.routes(credits).map((route) => route.path)).toEqual([
+      "/credit-notes",
+      "/credit-notes/:id",
+    ]);
+    expect(registry.menu(credits).map((item) => item.label)).toEqual(["invoicing.menu.creditNotes"]);
     expect(registry.menu(bookkeeper).map((item) => item.label)).toEqual([
       "invoicing.menu.invoices",
       "invoicing.menu.products",
@@ -392,8 +403,32 @@ describe("the sellers screen", () => {
     });
     expect(calls.find((call) => call.method === "POST")?.options).toMatchObject({
       path: { sellerId: "s1" },
-      body: { format: "INV-{yyyy}-{counter:0000}", firstCounter: 1 },
+      body: { format: "INV-{yyyy}-{counter:0000}", firstCounter: 1, documentType: "invoice" },
       headers: { "If-Match": '"v1"' },
+    });
+  });
+
+  it("adds a number series for credit notes", async () => {
+    const { client, calls } = fakeClient({
+      "GET /api/v1/sellers": () => ({ items: [seller] }),
+      "GET /api/v1/sellers/{sellerId}": () => seller,
+      "GET /api/v1/companies/{companyId}": () => ({ id: "c1", name: "Acme" }),
+      "POST /api/v1/sellers/{sellerId}/series": () => seller,
+    });
+    render(
+      <Wrapper client={client} permissions={admin}>
+        <SellersPage />
+      </Wrapper>,
+    );
+    fireEvent.click(await screen.findByRole("link", { name: "Acme" }));
+    fireEvent.click(await screen.findByRole("tab", { name: "Number series" }));
+    fireEvent.change(await screen.findByLabelText("Numbers"), { target: { value: "creditNote" } });
+    fireEvent.change(screen.getByLabelText("Number format"), { target: { value: "D{yyyy}{counter:000}" } });
+    fireEvent.click(first(screen.getAllByRole("button", { name: "Add a number series" })));
+    await waitFor(() => {
+      expect(calls.find((call) => call.method === "POST")?.options).toMatchObject({
+        body: { documentType: "creditNote" },
+      });
     });
   });
 
@@ -1898,6 +1933,260 @@ describe("the invoices screen", () => {
       expect(calls.some((call) => call.method === "DELETE")).toBe(true);
     });
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+  });
+
+  const creditNote = {
+    id: "n1",
+    status: "draft",
+    documentNumber: null,
+    correctedInvoiceId: "i1",
+    correctedDocumentNumber: "20261001",
+    sellerId: "s1",
+    customerCompanyId: "c1",
+    currency: "CZK",
+    issueDate: "2026-12-01",
+    taxPointDate: "2026-12-01",
+    printLanguage: "cs",
+    isReverseCharge: false,
+    paymentMethod: "bankTransfer",
+    reason: null,
+    note: null,
+    conversionRate: 1,
+    totalLines: -100,
+    grandTotal: -121,
+    totalLinesAccounting: -100,
+    grandTotalAccounting: -121,
+    lines: [
+      {
+        id: "cl1",
+        position: 1,
+        invoiceLineId: "l1",
+        productId: null,
+        narration: "Work",
+        quantity: -1,
+        unitPrice: 100,
+        taxRateId: "r1",
+        taxRatePercent: 21,
+        lineTotal: -100,
+        discountPercent: 0,
+      },
+    ],
+    vatRows: [
+      {
+        ratePercent: 21,
+        base: -100,
+        vat: -21,
+        total: -121,
+        baseAccounting: -100,
+        vatAccounting: -21,
+        totalAccounting: -121,
+        discount: 0,
+      },
+    ],
+    version: "c1",
+    createdAt: "x",
+    updatedAt: "x",
+    confirmedAt: null,
+    discountPercent: 0,
+  };
+  const crediting = [
+    ...all,
+    "Invoicing.CreditNotes.Read",
+    "Invoicing.CreditNotes.Create",
+    "Invoicing.CreditNotes.Update",
+    "Invoicing.CreditNotes.Delete",
+    "Invoicing.CreditNotes.Confirm",
+  ];
+
+  const noteAnswers = (current: () => unknown) => ({
+    ...base(() => confirmed),
+    "GET /api/v1/credit-notes": () => ({ items: [current()], nextCursor: null }),
+    "GET /api/v1/credit-notes/{creditNoteId}": () => current(),
+  });
+
+  async function openNote(
+    answers: Record<string, (options: Record<string, unknown> | undefined) => unknown>,
+    permissions: readonly string[] = crediting,
+    name = "Draft",
+  ): Promise<Call[]> {
+    const { client, calls } = fakeClient(answers);
+    render(
+      <Wrapper client={client} permissions={permissions}>
+        <CreditNotesPage />
+      </Wrapper>,
+    );
+    fireEvent.click(await screen.findByRole("link", { name }));
+    await screen.findByTestId("totals");
+    return calls;
+  }
+
+  async function makeCreditNote(calls: readonly Call[]): Promise<BoundFunctions<typeof queries>> {
+    fireEvent.click(await screen.findByRole("button", { name: "Make a credit note" }));
+    expect(calls.some((call) => call.method === "POST")).toBe(false);
+    return within(await screen.findByRole("dialog", { name: "Make a credit note", hidden: true }));
+  }
+
+  it("makes a credit note of everything that remains, with a key, and links to it", async () => {
+    const calls = await open(
+      {
+        ...noteAnswers(() => creditNote),
+        "POST /api/v1/invoices/{invoiceId}/credit-notes": () => creditNote,
+      },
+      crediting,
+      "20261001",
+    );
+    const dialog = await makeCreditNote(calls);
+    // The tax point date is the person's to say: it is not filled in.
+    expect(dialog.getByLabelText<HTMLInputElement>(/Tax point date/).value).toBe("");
+    fireEvent.change(dialog.getByLabelText(/Tax point date/), { target: { value: "2026-12-01" } });
+    fireEvent.change(dialog.getByLabelText("Reason"), { target: { value: "Returned" } });
+    fireEvent.click(dialog.getByRole("button", { name: "Create" }));
+    expect(await screen.findByRole("link", { name: "Open the credit note" })).toBeTruthy();
+    const post = sent(calls, "POST", "/api/v1/invoices/{invoiceId}/credit-notes")?.options;
+    expect(post).toMatchObject({
+      path: { invoiceId: "i1" },
+      body: { taxPointDate: "2026-12-01", issueDate: localDay(), reason: "Returned", lines: null },
+    });
+    expect((post as { headers: Record<string, string> }).headers["Idempotency-Key"]).toBeTruthy();
+    expect(sent(calls, "GET", "/api/v1/credit-notes")?.options).toMatchObject({
+      filter: { correctedInvoiceId: "i1" },
+    });
+  });
+
+  it("credits chosen lines and amounts, never sends an empty choice, and shows a refusal", async () => {
+    const calls = await open(
+      {
+        ...noteAnswers(() => creditNote),
+        "POST /api/v1/invoices/{invoiceId}/credit-notes": () => {
+          throw problem(400, "Invoicing.CreditNote.LineExceeded");
+        },
+      },
+      crediting,
+      "20261001",
+    );
+    const dialog = await makeCreditNote(calls);
+    fireEvent.change(dialog.getByLabelText("What is credited"), { target: { value: "chosen" } });
+    expect(dialog.getByText("Choose a line or add an amount.")).toBeTruthy();
+    expect(dialog.getByRole<HTMLButtonElement>("button", { name: "Create" }).disabled).toBe(true);
+    fireEvent.click(dialog.getByLabelText("Credit Work (quantity 2)"));
+    fireEvent.change(dialog.getByLabelText("Quantity to credit of Work"), { target: { value: "1" } });
+    fireEvent.click(dialog.getByRole("button", { name: "Add an amount" }));
+    fireEvent.change(dialog.getByLabelText("Description of amount 1"), { target: { value: "Rebate" } });
+    fireEvent.change(dialog.getByLabelText("Amount without VAT 1"), { target: { value: "10,50" } });
+    fireEvent.click(dialog.getByRole("button", { name: "Create" }));
+    expect(await dialog.findByText("Refused")).toBeTruthy();
+    expect(sent(calls, "POST", "/api/v1/invoices/{invoiceId}/credit-notes")?.options).toMatchObject({
+      body: {
+        lines: [
+          { invoiceLineId: "l1", quantity: 1, ratePercent: null, narration: null, amount: null },
+          { invoiceLineId: null, quantity: null, ratePercent: 21, narration: "Rebate", amount: 10.5 },
+        ],
+      },
+    });
+  });
+
+  it("offers no credit note of an invoice that charged nothing, or to who may not make one", async () => {
+    await open(
+      {
+        ...noteAnswers(() => creditNote),
+        "GET /api/v1/invoices": () => ({ items: [{ ...confirmed, grandTotal: 0 }], nextCursor: null }),
+        "GET /api/v1/invoices/{invoiceId}": () => ({ ...confirmed, grandTotal: 0 }),
+      },
+      crediting,
+      "20261001",
+    );
+    expect(screen.queryByRole("button", { name: "Make a credit note" })).toBeNull();
+    cleanup();
+    await open(
+      base(() => confirmed),
+      all,
+      "20261001",
+    );
+    expect(screen.queryByRole("button", { name: "Make a credit note" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Credit notes of this invoice" })).toBeNull();
+  });
+
+  it("changes a draft credit note with its version, sending the lines only when they were changed", async () => {
+    const calls = await openNote({
+      ...noteAnswers(() => creditNote),
+      "PATCH /api/v1/credit-notes/{creditNoteId}": () => creditNote,
+    });
+    // Without a reason it cannot be confirmed.
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", { name: "Confirm and take the number" }).disabled,
+    ).toBe(true);
+    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Returned" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(sent(calls, "PATCH", "/api/v1/credit-notes/{creditNoteId}")?.options).toEqual({
+        path: { creditNoteId: "n1" },
+        body: { reason: "Returned" },
+        headers: { "If-Match": '"c1"' },
+      });
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Change what is credited" }));
+    const quantity = await screen.findByLabelText<HTMLInputElement>("Quantity to credit of Work");
+    // The stored difference is negative; the person's quantity is the invoice's way round.
+    expect(quantity.value).toBe("1");
+    fireEvent.change(quantity, { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(sent(calls, "PATCH", "/api/v1/credit-notes/{creditNoteId}")?.options).toMatchObject({
+        body: { lines: [{ invoiceLineId: "l1", quantity: 2 }] },
+      });
+    });
+  });
+
+  it("confirms after asking, with the version and a key, and shows the refusal of a seller without a series", async () => {
+    const calls = await openNote({
+      ...noteAnswers(() => ({ ...creditNote, reason: "Returned" })),
+      "POST /api/v1/credit-notes/{creditNoteId}/confirm": () => {
+        throw problem(400, "Invoicing.CreditNote.SellerHasNoCreditNoteSeries");
+      },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Confirm and take the number" }));
+    expect(calls.some((call) => call.method === "POST")).toBe(false);
+    fireEvent.click(await screen.findByRole("button", { name: "Confirm" }));
+    expect(await screen.findByText("Refused")).toBeTruthy();
+    expect(sent(calls, "POST", "/api/v1/credit-notes/{creditNoteId}/confirm")?.options).toMatchObject({
+      headers: { "If-Match": '"c1"' },
+    });
+  });
+
+  it("deletes a draft after asking, and prints a confirmed one without a way to change it", async () => {
+    const calls = await openNote({
+      ...noteAnswers(() => creditNote),
+      "DELETE /api/v1/credit-notes/{creditNoteId}": () => ({}),
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Delete the draft" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+    await waitFor(() => {
+      expect(sent(calls, "DELETE", "/api/v1/credit-notes/{creditNoteId}")?.options).toMatchObject({
+        headers: { "If-Match": '"c1"' },
+      });
+    });
+    cleanup();
+    const tab = { opener: {}, location: { href: "" }, close: vi.fn() };
+    const opened = vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window);
+    const printed = await openNote(
+      {
+        ...noteAnswers(() => ({ ...creditNote, status: "confirmed", documentNumber: "D2026001" })),
+        "POST /api/v1/credit-notes/{creditNoteId}/print-link": () => ({
+          url: "https://api.example.com/p/x",
+          expiresAt: "x",
+        }),
+      },
+      crediting,
+      "D2026001",
+    );
+    expect(screen.queryByLabelText("Reason")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Confirm and take the number" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Print" }));
+    await waitFor(() => {
+      expect(tab.location.href).toBe("https://api.example.com/p/x");
+    });
+    expect(printed.some((call) => call.path.endsWith("/print-link"))).toBe(true);
+    opened.mockRestore();
   });
 });
 

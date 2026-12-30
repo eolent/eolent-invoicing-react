@@ -3,6 +3,7 @@ import type { ModuleRegistration } from "@eolent/core";
 import { CustomerSettingsPage } from "./settings.tsx";
 import { CustomerGroupsPage, PriceListsPage, ProductsPage, TaxRatesPage, UnitsPage } from "./masterdata.tsx";
 import { InvoicesPage } from "./invoices.tsx";
+import { CreditNotesPage } from "./credit-notes.tsx";
 import { SellersPage } from "./sellers.tsx";
 import { invoicingSearches } from "./search.ts";
 
@@ -27,6 +28,18 @@ export function invoicingModule(): ModuleRegistration<ComponentType> {
         component: InvoicesPage,
         permission: "Invoicing.Invoices.Read",
       },
+      {
+        id: "invoicing.credit-notes",
+        path: "/credit-notes",
+        component: CreditNotesPage,
+        permission: "Invoicing.CreditNotes.Read",
+      },
+      {
+        id: "invoicing.credit-note",
+        path: "/credit-notes/:id",
+        component: CreditNotesPage,
+        permission: "Invoicing.CreditNotes.Read",
+      },
       { id: "invoicing.sellers", path: "/sellers", component: SellersPage, permission: read },
       { id: "invoicing.seller", path: "/sellers/:id", component: SellersPage, permission: read },
       { id: "invoicing.rates", path: "/tax-rates", component: TaxRatesPage, permission: read },
@@ -49,6 +62,14 @@ export function invoicingModule(): ModuleRegistration<ComponentType> {
         order: 10,
         group: "sales",
         permission: "Invoicing.Invoices.Read",
+      },
+      {
+        id: "invoicing.menu.creditNotes",
+        label: "invoicing.menu.creditNotes",
+        route: "invoicing.credit-notes",
+        order: 11,
+        group: "sales",
+        permission: "Invoicing.CreditNotes.Read",
       },
       {
         id: "invoicing.menu.sellers",
