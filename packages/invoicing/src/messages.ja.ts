@@ -234,6 +234,7 @@ const messages: Readonly<Record<string, string>> = {
   "invoicing.creditNote.more":
     "新しい貸方票のみを表示しています（{count} 件）。すべての貸方票は貸方票の一覧にあります。",
   "invoicing.field.correctedInvoice": "訂正対象の請求書",
+  "invoicing.document.completedLater": "一部の情報は、この書類の発行後に補完されました",
   "invoicing.field.reason": "理由",
   "invoicing.creditNote.mode": "貸方計上の対象",
   "invoicing.creditNote.modeAll": "残りのすべて",

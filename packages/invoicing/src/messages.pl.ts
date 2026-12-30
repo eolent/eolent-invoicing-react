@@ -234,6 +234,7 @@ const messages: Readonly<Record<string, string>> = {
   "invoicing.creditNote.more":
     "Pokazano tylko najnowsze faktury korygujące ({count}). Wszystkie są na liście faktur korygujących.",
   "invoicing.field.correctedInvoice": "Korygowana faktura",
+  "invoicing.document.completedLater": "Niektóre dane uzupełniono po wystawieniu tego dokumentu",
   "invoicing.field.reason": "Przyczyna",
   "invoicing.creditNote.mode": "Co jest korygowane",
   "invoicing.creditNote.modeAll": "Wszystko, co pozostaje",

@@ -46,8 +46,8 @@ import type { InvoicingFilterableProperties } from "./api.ts";
 import { useClient } from "./client.tsx";
 import { CreditLinesFields, choiceOf, creditLines } from "./credit-lines.tsx";
 import type { CreditChoice } from "./credit-lines.tsx";
+import { correctedNumber, useCustomerNames } from "./kept.ts";
 import { useMoney, useNumber } from "./money.ts";
-import { useCompanyNames } from "./picker.tsx";
 import { usePrintLink } from "./print.tsx";
 import type { CreditNoteResponse } from "./types.ts";
 
@@ -86,7 +86,7 @@ export function CreditNotesPage(): ReactNode {
       }),
     [client, q, from, to, grid.key],
   );
-  const customerName = useCompanyNames(list.items.map((note) => note.customerCompanyId));
+  const customerName = useCustomerNames(list.items);
   const filtered = q.trim() !== "" || from !== "" || to !== "" || grid.filtered;
   // A new cell function would remount its cells: they read what was loaded since through a ref.
   const latest = useRef({ customerName, money, setSelected });
@@ -114,12 +114,12 @@ export function CreditNotesPage(): ReactNode {
       {
         id: "correctedDocumentNumber",
         header: t("invoicing.field.correctedInvoice"),
-        cell: (note) => note.correctedDocumentNumber ?? "",
+        cell: correctedNumber,
       },
       {
         id: "customerCompanyId",
         header: t("invoicing.field.customer"),
-        cell: (note) => latest.current.customerName(note.customerCompanyId),
+        cell: (note) => latest.current.customerName(note),
       },
       { id: "issueDate", header: t("invoicing.field.issueDate"), cell: (note) => date(note.issueDate) },
       {
@@ -292,8 +292,8 @@ function Loaded(props: {
   const readsInvoices = usePermission("Invoicing.Invoices.Read");
   const { note } = props;
   const draft = note.status === "draft";
-  const customer = useCompanyNames([note.customerCompanyId])(note.customerCompanyId);
-  const corrected = note.correctedDocumentNumber ?? "";
+  const customer = useCustomerNames([note])(note);
+  const corrected = correctedNumber(note);
   const rows = (
     [
       ["invoicing.field.issueDate", date(note.issueDate)],
@@ -322,6 +322,11 @@ function Loaded(props: {
           <Text size="base" tone="muted">
             {customer}
           </Text>
+          {note.snapshot?.completedLater ? (
+            <Text size="sm" tone="muted">
+              {t("invoicing.document.completedLater")}
+            </Text>
+          ) : null}
           <Text size="sm">
             {t("invoicing.field.correctedInvoice")}:{" "}
             {readsInvoices ? (

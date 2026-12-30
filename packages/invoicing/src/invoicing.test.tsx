@@ -1437,6 +1437,53 @@ describe("the invoices screen", () => {
     expect(screen.queryByLabelText("Currency")).toBeNull();
   });
 
+  const kept = {
+    seller: { name: "Kept Seller" },
+    customer: { name: "Kept Customer" },
+    bank: null,
+    correctedDocumentNumber: null,
+    lines: null,
+    completedLater: false,
+  };
+  const issued = { ...draft, status: "confirmed", documentNumber: "20261001", grandTotal: 242 };
+  const completed = "Some details were completed after this document was issued";
+
+  it("shows the names a confirmed invoice kept, not the current ones, and reads nothing it does not need", async () => {
+    const two = { items: [sellers.items[0], { ...sellers.items[0], id: "s2" }] };
+    const current = { ...issued, snapshot: kept };
+    const { client, calls } = fakeClient({ ...base(() => current), "GET /api/v1/sellers": () => two });
+    render(
+      <Wrapper client={client} permissions={all}>
+        <InvoicesPage />
+      </Wrapper>,
+    );
+    // The list: the columns of the customer and of the seller (there are two sellers).
+    expect(await screen.findByRole("cell", { name: "Kept Customer" })).toBeTruthy();
+    expect(screen.getByRole("cell", { name: "Kept Seller" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("link", { name: "20261001" }));
+    await screen.findByRole("button", { name: "Print" });
+    expect(screen.getAllByText("Kept Customer")).toHaveLength(2);
+    expect(screen.queryByText(completed)).toBeNull();
+    expect(calls.some((call) => ["/api/v1/tax-rates", "/api/v1/products"].includes(call.path))).toBe(false);
+  });
+
+  it("says that details were completed later, and shows the current name of an invoice that kept none", async () => {
+    let current: Record<string, unknown> = { ...issued, snapshot: { ...kept, completedLater: true } };
+    const { client } = fakeClient(base(() => current));
+    const view = (
+      <Wrapper client={client} permissions={all}>
+        <InvoicesPage />
+      </Wrapper>
+    );
+    render(view);
+    fireEvent.click(await screen.findByRole("link", { name: "20261001" }));
+    expect(await screen.findByText(completed)).toBeTruthy();
+    cleanup();
+    current = { ...issued, snapshot: null };
+    render(view);
+    expect(await screen.findByRole("cell", { name: "Acme" })).toBeTruthy();
+  });
+
   it("says where products are made when the catalogue has none", async () => {
     const { client } = fakeClient({ ...base(() => draft), "GET /api/v1/products": () => ({ items: [] }) });
     render(
@@ -2367,6 +2414,31 @@ describe("the invoices screen", () => {
     expect(sent(calls, "POST", "/api/v1/credit-notes/{creditNoteId}/confirm")?.options).toMatchObject({
       headers: { "If-Match": '"c1"' },
     });
+  });
+
+  it("shows the customer and the corrected number a confirmed credit note kept", async () => {
+    const calls = await openNote(
+      noteAnswers(() => ({
+        ...creditNote,
+        status: "confirmed",
+        documentNumber: "D2026001",
+        correctedDocumentNumber: "20269999",
+        snapshot: {
+          seller: { name: "Kept Seller" },
+          customer: { name: "Kept Customer" },
+          correctedDocumentNumber: "20261001",
+          completedLater: true,
+        },
+      })),
+      crediting,
+      "D2026001",
+    );
+    expect(screen.getAllByText("Kept Customer")).toHaveLength(2);
+    expect(screen.getByRole("cell", { name: "20261001" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "20261001" })).toBeTruthy();
+    expect(screen.queryByText("20269999")).toBeNull();
+    expect(screen.getByText("Some details were completed after this document was issued")).toBeTruthy();
+    expect(calls.some((call) => call.path === "/api/v1/companies/{companyId}")).toBe(false);
   });
 
   it("deletes a draft after asking, and prints a confirmed one without a way to change it", async () => {

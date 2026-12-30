@@ -35,6 +35,7 @@ import type { InvoicingFilterableProperties, InvoicingSortableProperties } from 
 import { useMoney } from "./money.ts";
 import { localDay } from "./dates.ts";
 import { InvoiceEditor, paymentStateLabel } from "./invoice-editor.tsx";
+import { useCustomerNames } from "./kept.ts";
 import { CompanyPicker, useCompanyNames } from "./picker.tsx";
 import { asInvoiceBody } from "./types.ts";
 import type { InvoiceResponse } from "./types.ts";
@@ -129,7 +130,7 @@ export function InvoicesPage(): ReactNode {
       : noPayments
         ? t("invoicing.views.noPayments")
         : t(view === "unpaid" ? "invoicing.views.noneUnpaid" : "invoicing.views.noneOverdue");
-  const customerName = useCompanyNames(list.items.map((invoice) => invoice.customerCompanyId));
+  const customerName = useCustomerNames(list.items);
   const sellerName = useCompanyNames(
     sellers.result.state === "done" ? sellers.result.value.items.map((item) => item.companyId) : [],
   );
@@ -176,7 +177,7 @@ export function InvoicesPage(): ReactNode {
       {
         id: "customerCompanyId",
         header: t("invoicing.field.customer"),
-        cell: (invoice) => latest.current.customerName(invoice.customerCompanyId),
+        cell: (invoice) => latest.current.customerName(invoice),
       },
       ...(sellerColumn
         ? [
@@ -184,7 +185,8 @@ export function InvoicesPage(): ReactNode {
               id: "sellerId",
               header: t("invoicing.invoices.seller"),
               filter: { kind: "select" as const, options: sellerOptions },
-              cell: (invoice: InvoiceResponse) => latest.current.sellerLabel(invoice.sellerId),
+              cell: (invoice: InvoiceResponse) =>
+                invoice.snapshot?.seller.name ?? latest.current.sellerLabel(invoice.sellerId),
             },
           ]
         : []),

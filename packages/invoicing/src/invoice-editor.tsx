@@ -34,7 +34,7 @@ import {
 } from "@eolent/ui";
 import { useClient } from "./client.tsx";
 import { useMoney, useNumber } from "./money.ts";
-import { useCompanyNames } from "./picker.tsx";
+import { useCustomerNames } from "./kept.ts";
 import { InvoiceCreditNotes } from "./invoice-credit-notes.tsx";
 import { usePrintLink } from "./print.tsx";
 import { CreditWarning } from "./credit-warning.tsx";
@@ -108,7 +108,7 @@ function Loaded(props: {
   const money = useMoney();
   const { invoice } = props;
   const draft = invoice.status === "draft";
-  const customer = useCompanyNames([invoice.customerCompanyId])(invoice.customerCompanyId);
+  const customer = useCustomerNames([invoice])(invoice);
   const client = useClient();
   // The totals of a draft are computed by the backend, read again after every change; the schedule of instalments compares itself with them.
   const preview = useResource(
@@ -148,6 +148,11 @@ function Loaded(props: {
           <Text size="base" tone="muted">
             {customer}
           </Text>
+          {invoice.snapshot?.completedLater ? (
+            <Text size="sm" tone="muted">
+              {t("invoicing.document.completedLater")}
+            </Text>
+          ) : null}
           {invoice.source ? (
             <Text size="sm" tone="muted">
               {t("invoicing.source.createdFrom", {
@@ -444,8 +449,15 @@ function Lines(props: {
   const change = useChange();
   const allowed = usePermission("Invoicing.Invoices.Update");
   const { invoice } = props;
-  const rates = useResource((signal) => client.get("/api/v1/tax-rates", { signal }), [client]);
-  const products = useResource((signal) => client.get("/api/v1/products", { signal }), [client]);
+  // Both are only for typing lines: a confirmed invoice reads neither.
+  const rates = useResource(
+    async (signal) => (props.draft ? client.get("/api/v1/tax-rates", { signal }) : undefined),
+    [client, props.draft],
+  );
+  const products = useResource(
+    async (signal) => (props.draft ? client.get("/api/v1/products", { signal }) : undefined),
+    [client, props.draft],
+  );
   const [values, setValues] = useState<Values>({ quantity: "1" });
   const [editingId, setEditingId] = useState<string | undefined>(undefined);
   // The line being edited may be gone after a reload (removed elsewhere): then nothing is edited, and the Edit buttons work again.
@@ -465,7 +477,7 @@ function Lines(props: {
   const typedPrice = useRef(false);
   const rateOptions = [
     { value: "", label: "" },
-    ...(rates.result.state === "done"
+    ...(rates.result.state === "done" && rates.result.value !== undefined
       ? rates.result.value.items.map((rate) => ({
           value: rate.id,
           label: `${rate.name} (${String(rate.ratePercent)} %)`,
@@ -485,7 +497,7 @@ function Lines(props: {
   }, [onlyRate]);
   const productOptions = [
     { value: "", label: "" },
-    ...(products.result.state === "done"
+    ...(products.result.state === "done" && products.result.value !== undefined
       ? products.result.value.items.map((product) => ({ value: product.id, label: product.name }))
       : []),
   ];
@@ -601,7 +613,7 @@ function Lines(props: {
       options: productOptions,
       // With no product in the catalogue the empty list would look broken: it says where products are made, and that a line can be typed without one.
       help:
-        products.result.state === "done" && products.result.value.items.length === 0
+        products.result.state === "done" && products.result.value?.items.length === 0
           ? t("invoicing.lines.noProducts")
           : undefined,
     },
