@@ -14,6 +14,9 @@ Needs the backend `Eolent.Invoicing` with the same rules (discounts, instalments
 
 ### Fixed
 
+- The "Created" column of the invoice list offers only the newest first, the order the backend accepts, and the list is sorted by one column at a time.
+- The hint of a price from a price list says that the price applies and a typed one is replaced (PRD P4).
+- The payment method of an invoice and of a seller is chosen from the ten methods of the PRD (I13). New message keys `invoicing.paymentMethod.cashOnDelivery`, `.voucher`, `.cheque`, `.virtualAsset`, `.offset` and `.other`.
 - Undoing the removal of a line with a typed total sends the total again.
 
 ## 0.2.0-alpha.20

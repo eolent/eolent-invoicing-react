@@ -6,8 +6,8 @@ import { ApiError } from "@eolent/api-client";
 import type { InvoicingClient } from "./api.ts";
 import { createAccess, createModuleRegistry } from "@eolent/core";
 import { AccessProvider } from "@eolent/core/react";
-import { I18nProvider, ToastProvider, createTranslator, shellMessages } from "@eolent/shell";
-import type { ReactNode } from "react";
+import { I18nProvider, RouteProvider, ToastProvider, createTranslator, shellMessages } from "@eolent/shell";
+import { useState, type ReactNode } from "react";
 import {
   CreditNotesPage,
   CustomerSettingsPage,
@@ -891,10 +891,57 @@ describe("the invoices screen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Created" }));
     await waitFor(() => {
       expect(calls.filter((call) => call.path === "/api/v1/invoices").at(-1)?.options).toMatchObject({
-        sort: ["createdAt"],
+        sort: ["-createdAt"],
         filter: { sellerId: "s2" },
       });
     });
+    expect(screen.getByRole("columnheader", { name: /Created/ }).getAttribute("aria-sort")).toBe(
+      "descending",
+    );
+  });
+
+  it("offers of the creation only the newest first, which the backend accepts", async () => {
+    const { client, calls } = fakeClient(base(() => draft));
+    // The shell gives the page its address: a link written before may ask for the other direction.
+    function Hosted(): ReactNode {
+      const [search, setSearch] = useState("?sort=createdAt");
+      return (
+        <RouteProvider
+          path="/invoices"
+          search={search}
+          params={{}}
+          navigate={(to) => {
+            setSearch(to.slice("/invoices".length));
+          }}
+        >
+          <InvoicesPage />
+        </RouteProvider>
+      );
+    }
+    render(
+      <Wrapper client={client} permissions={all}>
+        <Hosted />
+      </Wrapper>,
+    );
+    const sorts = () =>
+      calls
+        .filter((call) => call.path === "/api/v1/invoices")
+        .map((call) => (call.options as { sort: string[] }).sort.join(","));
+    await screen.findByRole("link", { name: "Draft" });
+    expect(sorts()).toEqual(["-createdAt"]);
+    fireEvent.click(screen.getByRole("button", { name: "Created" }));
+    await waitFor(() => {
+      expect(sorts().at(-1)).toBe("");
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Created" }));
+    await waitFor(() => {
+      expect(sorts().at(-1)).toBe("-createdAt");
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Due date" }), { shiftKey: true });
+    await waitFor(() => {
+      expect(sorts().at(-1)).toBe("dueDate");
+    });
+    expect(sorts()).not.toContain("createdAt");
   });
 
   it("labels the date filters in the page, writes the dates for the culture and shows the due date and a muted draft number", async () => {
@@ -1324,7 +1371,9 @@ describe("the invoices screen", () => {
     await waitFor(() => {
       expect(screen.getByLabelText<HTMLInputElement>("Unit price").value).toBe("99.5");
     });
-    expect(screen.getByText("The price of the customer's price list; you can type another")).toBeTruthy();
+    expect(
+      screen.getByText("The price of the customer's price list applies; a price you type is replaced by it"),
+    ).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Consulting" } });
     await screen.findByRole("option", { name: "Standard (21 %)" });
     fireEvent.change(screen.getByLabelText("VAT rate"), { target: { value: "r1" } });
@@ -1540,6 +1589,7 @@ describe("the invoices screen", () => {
     answers.pb?.({ found: true, unitPrice: 222, priceListId: "l", priceId: "y" });
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(screen.getByLabelText<HTMLInputElement>("Unit price").value).toBe("5");
+    expect(screen.getByText(/a price you type is replaced by it/)).toBeTruthy();
   });
 
   it("creates a draft from a seller, a customer and a date, leaving the other fields to the seller's defaults, and opens it", async () => {
@@ -1878,6 +1928,52 @@ describe("the invoices screen", () => {
     );
     expect(screen.queryByRole("button", { name: "Split the total" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Instalments" })).toBeNull();
+  });
+
+  it("offers the ten payment methods of the backend", async () => {
+    await open(base(() => draft));
+    const select = screen.getByLabelText<HTMLSelectElement>("Payment method");
+    expect([...select.options].map((option) => option.value).filter((value) => value !== "")).toEqual([
+      "bankTransfer",
+      "qrPayment",
+      "cash",
+      "card",
+      "cashOnDelivery",
+      "voucher",
+      "cheque",
+      "virtualAsset",
+      "offset",
+      "other",
+    ]);
+  });
+
+  it("says that someone else changed the invoice and keeps the schedule that was typed", async () => {
+    let current: Record<string, unknown> = scheduled;
+    let refuse = true;
+    const calls = await open({
+      ...base(() => current),
+      "PUT /api/v1/invoices/{invoiceId}/instalments": () => {
+        if (refuse) {
+          refuse = false;
+          current = { ...scheduled, version: "v2" };
+          throw problem(412, "Eolent.PreconditionFailed");
+        }
+        return current;
+      },
+    });
+    fireEvent.change(screen.getByLabelText("Amount of instalment 2"), { target: { value: "142" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save the instalments" }));
+    expect(await screen.findByText("Someone changed this record")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Load the current version" }));
+    await waitFor(() => {
+      expect(screen.queryByText("Someone changed this record")).toBeNull();
+    });
+    expect(screen.getByLabelText<HTMLInputElement>("Amount of instalment 2").value).toBe("142");
+    fireEvent.click(screen.getByRole("button", { name: "Save the instalments" }));
+    await waitFor(() => {
+      const puts = calls.filter((call) => call.method === "PUT");
+      expect(puts.at(-1)?.options).toMatchObject({ headers: { "If-Match": '"v2"' } });
+    });
   });
 
   const over = {

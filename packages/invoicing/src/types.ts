@@ -113,7 +113,18 @@ export function asLinePatch(
 }
 
 /** The payment methods the backend knows; a value outside the list (a newer backend) is still shown, as it is, and kept when the form is saved. */
-export const paymentMethods = ["bankTransfer", "qrPayment", "cash", "card"] as const;
+export const paymentMethods = [
+  "bankTransfer",
+  "qrPayment",
+  "cash",
+  "card",
+  "cashOnDelivery",
+  "voucher",
+  "cheque",
+  "virtualAsset",
+  "offset",
+  "other",
+] as const;
 
 /** The options of a payment method select: the known methods, plus the current value when it is not one of them. */
 export function paymentMethodOptions(

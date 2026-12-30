@@ -39,7 +39,8 @@ const messages: Readonly<Record<string, string>> = {
   "invoicing.lines.undo": "Annuler l’action",
   "invoicing.lines.restored": "Ligne rétablie",
   "invoicing.lines.edit": "Modifier la ligne",
-  "invoicing.lines.priceFromList": "Le prix de la liste de prix du client ; vous pouvez en saisir un autre",
+  "invoicing.lines.priceFromList":
+    "Le prix de la liste de prix du client s’applique ; un prix saisi est remplacé par celui-ci",
   "invoicing.lines.noPrice":
     "Aucune liste de prix ne contient de prix pour ce produit ici ; saisissez le prix",
   "invoicing.totals.title": "Totaux",
@@ -123,6 +124,12 @@ const messages: Readonly<Record<string, string>> = {
   "invoicing.paymentMethod.qrPayment": "Paiement par QR code",
   "invoicing.paymentMethod.cash": "Espèces",
   "invoicing.paymentMethod.card": "Carte",
+  "invoicing.paymentMethod.cashOnDelivery": "Contre remboursement",
+  "invoicing.paymentMethod.voucher": "Bon",
+  "invoicing.paymentMethod.cheque": "Chèque",
+  "invoicing.paymentMethod.virtualAsset": "Actif virtuel",
+  "invoicing.paymentMethod.offset": "Compensation",
+  "invoicing.paymentMethod.other": "Autre",
   "invoicing.paymentState.unpaid": "Impayée",
   "invoicing.paymentState.partlyPaid": "Partiellement payée",
   "invoicing.paymentState.paid": "Payée",

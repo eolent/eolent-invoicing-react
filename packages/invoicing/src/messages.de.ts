@@ -40,7 +40,7 @@ const messages: Readonly<Record<string, string>> = {
   "invoicing.lines.restored": "Position wiederhergestellt",
   "invoicing.lines.edit": "Position bearbeiten",
   "invoicing.lines.priceFromList":
-    "Der Preis aus der Preisliste des Kunden; Sie können einen anderen eingeben",
+    "Es gilt der Preis aus der Preisliste des Kunden; ein eingegebener Preis wird durch ihn ersetzt",
   "invoicing.lines.noPrice":
     "Keine Preisliste hat hier einen Preis für dieses Produkt; geben Sie den Preis ein",
   "invoicing.totals.title": "Summen",
@@ -124,6 +124,12 @@ const messages: Readonly<Record<string, string>> = {
   "invoicing.paymentMethod.qrPayment": "QR-Zahlung",
   "invoicing.paymentMethod.cash": "Bargeld",
   "invoicing.paymentMethod.card": "Karte",
+  "invoicing.paymentMethod.cashOnDelivery": "Nachnahme",
+  "invoicing.paymentMethod.voucher": "Gutschein",
+  "invoicing.paymentMethod.cheque": "Scheck",
+  "invoicing.paymentMethod.virtualAsset": "Virtueller Vermögenswert",
+  "invoicing.paymentMethod.offset": "Verrechnung",
+  "invoicing.paymentMethod.other": "Sonstige",
   "invoicing.paymentState.unpaid": "Unbezahlt",
   "invoicing.paymentState.partlyPaid": "Teilweise bezahlt",
   "invoicing.paymentState.paid": "Bezahlt",
