@@ -39,7 +39,8 @@ const messages: Readonly<Record<string, string>> = {
   "invoicing.lines.undo": "元に戻す",
   "invoicing.lines.restored": "明細を復元しました",
   "invoicing.lines.edit": "明細を編集",
-  "invoicing.lines.priceFromList": "顧客の価格表の価格です。別の価格を入力することもできます",
+  "invoicing.lines.priceFromList":
+    "顧客の価格表の価格が適用されます。入力した価格はこの価格に置き換えられます",
   "invoicing.lines.noPrice":
     "この製品について、ここで適用できる価格表の価格がありません。価格を入力してください",
   "invoicing.totals.title": "合計",
@@ -122,6 +123,12 @@ const messages: Readonly<Record<string, string>> = {
   "invoicing.paymentMethod.qrPayment": "QR 決済",
   "invoicing.paymentMethod.cash": "現金",
   "invoicing.paymentMethod.card": "カード",
+  "invoicing.paymentMethod.cashOnDelivery": "代金引換",
+  "invoicing.paymentMethod.voucher": "商品券",
+  "invoicing.paymentMethod.cheque": "小切手",
+  "invoicing.paymentMethod.virtualAsset": "仮想資産",
+  "invoicing.paymentMethod.offset": "相殺",
+  "invoicing.paymentMethod.other": "その他",
   "invoicing.paymentState.unpaid": "未払い",
   "invoicing.paymentState.partlyPaid": "一部支払い済み",
   "invoicing.paymentState.paid": "支払い済み",

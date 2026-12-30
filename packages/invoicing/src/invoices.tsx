@@ -39,6 +39,11 @@ import { CompanyPicker, useCompanyNames } from "./picker.tsx";
 import { asInvoiceBody } from "./types.ts";
 import type { InvoiceResponse } from "./types.ts";
 
+// The server orders "Created" with the newest first and in no other way, and by one column at a time: the grid offers that order and none, and a column added to the sort replaces the one before.
+function serverSort<S extends { readonly id: string; readonly desc: boolean }>(sort: readonly S[]): S[] {
+  return sort.slice(-1).map((entry) => (entry.id === "createdAt" ? { ...entry, desc: true } : entry));
+}
+
 // What the list declares (x-eolent-sortable and x-eolent-filterable); the search `q` and the range of issue dates stay in the toolbar.
 const sortable: readonly InvoicingSortableProperties["/api/v1/invoices"][] = ["createdAt", "dueDate"];
 const filterable: readonly InvoicingFilterableProperties["/api/v1/invoices"][] = [
@@ -67,6 +72,9 @@ export function InvoicesPage(): ReactNode {
     InvoicingSortableProperties["/api/v1/invoices"],
     InvoicingFilterableProperties["/api/v1/invoices"]
   >({ sortable, filterable });
+  // The server takes one order only: the due date either way, or the creation with the newest first. An address that asks for something else is read as the closest of these.
+  const [first] = grid.apiSort;
+  const order = first === undefined ? [] : [first === "createdAt" ? ("-createdAt" as const) : first];
   // The open invoice is in the address (`/invoices/<id>`): it can be linked, reloaded and left with Back.
   const [selected, setSelected] = useSelectedRecord("/invoices");
   const [creating, setCreating] = useState(false);
@@ -84,7 +92,7 @@ export function InvoicesPage(): ReactNode {
           ...(q.trim() === "" ? {} : { q: q.trim() }),
         },
         // A view of what is owed is read with the oldest due date first, unless the person sorts it.
-        sort: view === undefined || grid.apiSort.length > 0 ? grid.apiSort : ["dueDate"],
+        sort: view === undefined || order.length > 0 ? order : ["dueDate"],
         filter: {
           ...viewFilter(grid.apiFilter, view),
           ...(from === "" ? {} : { issuedFrom: from }),
@@ -391,8 +399,10 @@ export function InvoicesPage(): ReactNode {
             rows={list.items}
             getRowId={(invoice) => invoice.id}
             labels={labels}
-            sort={grid.sort}
-            onSortChange={grid.onSortChange}
+            sort={serverSort(grid.sort.slice(0, 1))}
+            onSortChange={(sort) => {
+              grid.onSortChange(serverSort(sort));
+            }}
             filters={grid.filters}
             onFiltersChange={grid.onFiltersChange}
             selectedId={selected}

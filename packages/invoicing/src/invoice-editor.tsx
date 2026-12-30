@@ -501,7 +501,7 @@ function Lines(props: {
       setPriceNote(undefined);
     }
     if (name === "productId" && value !== "") {
-      // The backend says which price applies to the product on this invoice (the list of the customer's group, or none): it is offered, the user can type another.
+      // The backend says which price applies to the product on this invoice (the list of the customer's group, or none): it is offered; where one applies, the backend uses it whatever is typed (P4).
       void client
         .get("/api/v1/invoices/{invoiceId}/price", {
           path: { invoiceId: invoice.id },
@@ -513,10 +513,10 @@ function Lines(props: {
           }
           const price = answer as { found: boolean; unitPrice: number | null };
           if (price.found && price.unitPrice !== null) {
-            if (typedPrice.current) {
-              return;
+            // What the user typed meanwhile stays in the field; the hint says that the price of the list replaces it.
+            if (!typedPrice.current) {
+              setValues((previous) => ({ ...previous, unitPrice: String(price.unitPrice) }));
             }
-            setValues((previous) => ({ ...previous, unitPrice: String(price.unitPrice) }));
             setPriceNote(t("invoicing.lines.priceFromList"));
           } else {
             setPriceNote(t("invoicing.lines.noPrice"));
