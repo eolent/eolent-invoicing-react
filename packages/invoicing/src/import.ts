@@ -56,7 +56,7 @@ export function usePriceImport(priceListId: string): ImportDescription {
         { name: "currency", label: t("invoicing.field.currency"), type: "string" },
         { name: "unitPrice", label: t("invoicing.field.unitPrice"), type: "decimal", required: true },
       ],
-      keyName: "productId",
+      keyName: ["productId", "currency"],
       run: (rows, { dryRun, idempotencyKey, signal }) =>
         client.post("/api/v1/prices/actions/import", {
           body: { dryRun, rows: rows.map((row) => ({ ...row, priceListId })) } as unknown as PriceImportBody,
