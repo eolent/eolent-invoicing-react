@@ -139,6 +139,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/credit-notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The credit notes of the current tenant, newest first, without lines; filter[correctedInvoiceId], filter[sellerId], filter[customerCompanyId], filter[status] (draft or confirmed), filter[issuedFrom], filter[issuedTo], filter[taxPointFrom] and filter[taxPointTo] (yyyy-MM-dd); q finds a document number. */
+        get: operations["invoicingCreditNotesList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/credit-notes/{creditNoteId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One credit note with its lines and VAT rows. Amounts are signed differences; a draft shows what a confirmation now would store. */
+        get: operations["invoicingCreditNotesGet"];
+        put?: never;
+        post?: never;
+        /** Delete a draft credit note with its lines. A confirmed one is never deleted. */
+        delete: operations["invoicingCreditNotesDelete"];
+        options?: never;
+        head?: never;
+        /** Change a draft credit note (JSON Merge Patch); lines replaces the whole set. A confirmed credit note is final: 409. */
+        patch: operations["invoicingCreditNotesUpdate"];
+        trace?: never;
+    };
+    "/api/v1/credit-notes/{creditNoteId}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm a draft credit note: check the limits, compute the totals and the VAT rows, take the number of the credit note series and lower what the invoice charged. Final. */
+        post: operations["invoicingCreditNotesConfirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/credit-notes/{creditNoteId}/print": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The printable credit note as an HTML page. A draft is not printed: 409. */
+        get: operations["invoicingCreditNotesPrint"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/credit-notes/{creditNoteId}/print-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A print link of a confirmed credit note: a URL on this API that opens the printable page once, within one minute, without any other credential. A draft is not printed: 409. */
+        post: operations["invoicingCreditNotesPrintLinkCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/customer-groups": {
         parameters: {
             query?: never;
@@ -209,6 +296,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/customers/{customerCompanyId}/credit-position": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What a customer owes against the credit limit: the limit, the open amount of unpaid and partly paid invoices in its currency, the amount of invoices without a payment state, and whether the open amount plus the draft of draftId is above the limit. A warning only: nothing is refused because of it. */
+        get: operations["invoicingCustomerCreditPosition"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/customers/{customerCompanyId}/invoicing-settings": {
         parameters: {
             query?: never;
@@ -216,9 +320,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The invoicing settings of a customer: the group and the invoicing e-mail. */
+        /** The invoicing settings of a customer: the group, the invoicing e-mail, the payment term and the credit limit. */
         get: operations["invoicingCustomerSettingsGet"];
-        /** Set the group and the invoicing e-mail of a customer; a customer without settings gets them. A change of existing settings needs If-Match. */
+        /** Set the group, the invoicing e-mail, the payment term and the credit limit (with its currency) of a customer; a customer without settings gets them. The group and the e-mail are replaced; the term and the limit only when the body names them, null clearing them. A change of existing settings needs If-Match. */
         put: operations["invoicingCustomerSettingsPut"];
         post?: never;
         delete?: never;
@@ -234,7 +338,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The invoices of the current tenant, newest first, without lines; filter[sellerId], filter[customerCompanyId], filter[status] (draft or confirmed), filter[issuedFrom] and filter[issuedTo] (yyyy-MM-dd); q finds a document number. */
+        /** The invoices of the current tenant, newest first, without lines; filter[sellerId], filter[customerCompanyId], filter[status] (draft or confirmed), filter[issuedFrom] and filter[issuedTo] (yyyy-MM-dd); q finds a document number. Of confirmed invoices only: filter[paymentState] (any of unpaid, partlyPaid, paid, unknown), filter[dueDate] with [lt], [lte], [gt] or [gte], filter[unpaid]=true and filter[overdue]=true (due before asOf, today in UTC without it). sort=dueDate or -dueDate sorts by the due date. */
         get: operations["invoicingInvoicesList"];
         put?: never;
         /** Create a draft invoice. The totals and the document number are not the client's. */
@@ -252,7 +356,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** One invoice with its lines and, once confirmed, its VAT rows. */
+        /** One invoice with its lines, its instalments and, once confirmed, its VAT rows. amountDue and nextDueDate of an invoice in instalments are of the day asOf. */
         get: operations["invoicingInvoicesGet"];
         put?: never;
         post?: never;
@@ -281,6 +385,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/invoices/{invoiceId}/credit-notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a draft credit note for a confirmed invoice with a total above zero. Without lines it takes everything that remains. The totals and the number are not the client's. */
+        post: operations["invoicingCreditNotesCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/invoices/{invoiceId}/duplicate": {
         parameters: {
             query?: never;
@@ -292,6 +413,23 @@ export interface paths {
         put?: never;
         /** Copy an invoice into a new draft: the header with today's dates and the lines, no number. */
         post: operations["invoicingInvoicesDuplicate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoices/{invoiceId}/instalments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the instalments of a draft as a whole: two to sixty with rising dates from the issue date on, or an empty list to remove them. The due date is the last of them; confirming asks that they add up to the grand total. */
+        put: operations["invoicingInvoiceInstalmentsSet"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -706,7 +844,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The printable invoice of a print link, as an HTML page with a strict Content-Security-Policy. The link is the only credential; it is consumed by the first request, and a repeat, an expired or an unknown link is 410. */
+        /** The printable invoice or credit note of a print link, as an HTML page with a strict Content-Security-Policy. The link is the only credential; it is consumed by the first request, and a repeat, an expired or an unknown link is 410. */
         get: operations["invoicingPrintLinksOpen"];
         put?: never;
         post?: never;
@@ -986,7 +1124,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Start a number series for a seller's invoices and retire the active one. Answers with the seller. */
+        /** Start a number series for a seller's invoices or credit notes (documentType) and retire the active one of that type. Answers with the seller. */
         post: operations["invoicingSellerSeriesCreate"];
         delete?: never;
         options?: never;
@@ -2435,6 +2573,798 @@ export interface operations {
             };
         };
     };
+    invoicingCreditNotesList: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+                sort?: string;
+                includeTotal?: boolean;
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The credit notes of the current tenant, newest first, without lines; filter[correctedInvoiceId], filter[sellerId], filter[customerCompanyId], filter[status] (draft or confirmed), filter[issuedFrom], filter[issuedTo], filter[taxPointFrom] and filter[taxPointTo] (yyyy-MM-dd); q finds a document number. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            status: string;
+                            documentNumber: string | null;
+                            /** Format: uuid */
+                            correctedInvoiceId: string;
+                            correctedDocumentNumber: string | null;
+                            /** Format: uuid */
+                            sellerId: string;
+                            /** Format: uuid */
+                            customerCompanyId: string;
+                            currency: string;
+                            /** Format: date */
+                            issueDate: string;
+                            /** Format: date */
+                            taxPointDate: string;
+                            printLanguage: string | null;
+                            isReverseCharge: boolean;
+                            paymentMethod: string;
+                            reason: string | null;
+                            note: string | null;
+                            conversionRate: number;
+                            totalLines: number | null;
+                            grandTotal: number | null;
+                            totalLinesAccounting: number | null;
+                            grandTotalAccounting: number | null;
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                position: number;
+                                /** Format: uuid */
+                                invoiceLineId: string | null;
+                                /** Format: uuid */
+                                productId: string | null;
+                                narration: string;
+                                quantity: number;
+                                unitPrice: number | null;
+                                /** Format: uuid */
+                                taxRateId: string;
+                                taxRatePercent: number;
+                                lineTotal: number;
+                                discountPercent: number;
+                            }[];
+                            vatRows: {
+                                ratePercent: number;
+                                base: number;
+                                vat: number;
+                                total: number;
+                                baseAccounting: number;
+                                vatAccounting: number;
+                                totalAccounting: number;
+                                discount: number;
+                            }[];
+                            version: string;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            /** Format: date-time */
+                            confirmedAt: string | null;
+                            discountPercent: number;
+                        }[];
+                        nextCursor: string | null;
+                        /** @default null */
+                        totalCount?: number | null;
+                    };
+                };
+            };
+            /** @description The request is malformed or fails validation, or a tenant is required. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing, invalid or expired credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The caller lacks the permission, the feature is off, or the tenant is suspended or does not match. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    invoicingCreditNotesGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                creditNoteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One credit note with its lines and VAT rows. Amounts are signed differences; a draft shows what a confirmation now would store. */
+            200: {
+                headers: {
+                    /** @description The strong entity tag of the resource: its version in double quotes. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        status: string;
+                        documentNumber: string | null;
+                        /** Format: uuid */
+                        correctedInvoiceId: string;
+                        correctedDocumentNumber: string | null;
+                        /** Format: uuid */
+                        sellerId: string;
+                        /** Format: uuid */
+                        customerCompanyId: string;
+                        currency: string;
+                        /** Format: date */
+                        issueDate: string;
+                        /** Format: date */
+                        taxPointDate: string;
+                        printLanguage: string | null;
+                        isReverseCharge: boolean;
+                        paymentMethod: string;
+                        reason: string | null;
+                        note: string | null;
+                        conversionRate: number;
+                        totalLines: number | null;
+                        grandTotal: number | null;
+                        totalLinesAccounting: number | null;
+                        grandTotalAccounting: number | null;
+                        lines: {
+                            /** Format: uuid */
+                            id: string;
+                            position: number;
+                            /** Format: uuid */
+                            invoiceLineId: string | null;
+                            /** Format: uuid */
+                            productId: string | null;
+                            narration: string;
+                            quantity: number;
+                            unitPrice: number | null;
+                            /** Format: uuid */
+                            taxRateId: string;
+                            taxRatePercent: number;
+                            lineTotal: number;
+                            discountPercent: number;
+                        }[];
+                        vatRows: {
+                            ratePercent: number;
+                            base: number;
+                            vat: number;
+                            total: number;
+                            baseAccounting: number;
+                            vatAccounting: number;
+                            totalAccounting: number;
+                            discount: number;
+                        }[];
+                        version: string;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        confirmedAt: string | null;
+                        discountPercent: number;
+                    };
+                };
+            };
+            /** @description The request is malformed or fails validation, or a tenant is required. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing, invalid or expired credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The caller lacks the permission, the feature is off, or the tenant is suspended or does not match. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The resource does not exist or is not visible to the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    invoicingCreditNotesDelete: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The version of the resource this change is based on, as a strong entity tag: the ETag of the resource. */
+                "If-Match": string;
+            };
+            path: {
+                creditNoteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Delete a draft credit note with its lines. A confirmed one is never deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request is malformed or fails validation, or a tenant is required. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing, invalid or expired credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The caller lacks the permission, the feature is off, or the tenant is suspended or does not match. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The resource does not exist or is not visible to the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description If-Match does not match the current version of the resource. */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description If-Match is required and missing. */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    invoicingCreditNotesUpdate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The version of the resource this change is based on, as a strong entity tag: the ETag of the resource. */
+                "If-Match": string;
+            };
+            path: {
+                creditNoteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/merge-patch+json": {
+                    /** Format: date */
+                    issueDate?: string | null;
+                    /** Format: date */
+                    taxPointDate?: string | null;
+                    reason?: string | null;
+                    note?: string | null;
+                    lines?: {
+                        /**
+                         * Format: uuid
+                         * @default null
+                         */
+                        invoiceLineId?: string | null;
+                        /** @default null */
+                        quantity?: number | null;
+                        /** @default null */
+                        ratePercent?: number | null;
+                        /** @default null */
+                        narration?: string | null;
+                        /** @default null */
+                        amount?: number | null;
+                    }[] | null;
+                };
+                "application/json": {
+                    /** Format: date */
+                    issueDate?: string | null;
+                    /** Format: date */
+                    taxPointDate?: string | null;
+                    reason?: string | null;
+                    note?: string | null;
+                    lines?: {
+                        /**
+                         * Format: uuid
+                         * @default null
+                         */
+                        invoiceLineId?: string | null;
+                        /** @default null */
+                        quantity?: number | null;
+                        /** @default null */
+                        ratePercent?: number | null;
+                        /** @default null */
+                        narration?: string | null;
+                        /** @default null */
+                        amount?: number | null;
+                    }[] | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Change a draft credit note (JSON Merge Patch); lines replaces the whole set. A confirmed credit note is final: 409. */
+            200: {
+                headers: {
+                    /** @description The strong entity tag of the resource: its version in double quotes. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        status: string;
+                        documentNumber: string | null;
+                        /** Format: uuid */
+                        correctedInvoiceId: string;
+                        correctedDocumentNumber: string | null;
+                        /** Format: uuid */
+                        sellerId: string;
+                        /** Format: uuid */
+                        customerCompanyId: string;
+                        currency: string;
+                        /** Format: date */
+                        issueDate: string;
+                        /** Format: date */
+                        taxPointDate: string;
+                        printLanguage: string | null;
+                        isReverseCharge: boolean;
+                        paymentMethod: string;
+                        reason: string | null;
+                        note: string | null;
+                        conversionRate: number;
+                        totalLines: number | null;
+                        grandTotal: number | null;
+                        totalLinesAccounting: number | null;
+                        grandTotalAccounting: number | null;
+                        lines: {
+                            /** Format: uuid */
+                            id: string;
+                            position: number;
+                            /** Format: uuid */
+                            invoiceLineId: string | null;
+                            /** Format: uuid */
+                            productId: string | null;
+                            narration: string;
+                            quantity: number;
+                            unitPrice: number | null;
+                            /** Format: uuid */
+                            taxRateId: string;
+                            taxRatePercent: number;
+                            lineTotal: number;
+                            discountPercent: number;
+                        }[];
+                        vatRows: {
+                            ratePercent: number;
+                            base: number;
+                            vat: number;
+                            total: number;
+                            baseAccounting: number;
+                            vatAccounting: number;
+                            totalAccounting: number;
+                            discount: number;
+                        }[];
+                        version: string;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        confirmedAt: string | null;
+                        discountPercent: number;
+                    };
+                };
+            };
+            /** @description The request is malformed or fails validation, or a tenant is required. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing, invalid or expired credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The caller lacks the permission, the feature is off, or the tenant is suspended or does not match. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The resource does not exist or is not visible to the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description If-Match does not match the current version of the resource. */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description If-Match is required and missing. */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    invoicingCreditNotesConfirm: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A key chosen by the client for this request: a repeated request with the same key and body returns the original response, the same key with another body is refused with 422. */
+                "Idempotency-Key"?: string;
+                /** @description The version of the resource this change is based on, as a strong entity tag: the ETag of the resource. */
+                "If-Match": string;
+            };
+            path: {
+                creditNoteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Confirm a draft credit note: check the limits, compute the totals and the VAT rows, take the number of the credit note series and lower what the invoice charged. Final. */
+            200: {
+                headers: {
+                    /** @description The strong entity tag of the resource: its version in double quotes. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        status: string;
+                        documentNumber: string | null;
+                        /** Format: uuid */
+                        correctedInvoiceId: string;
+                        correctedDocumentNumber: string | null;
+                        /** Format: uuid */
+                        sellerId: string;
+                        /** Format: uuid */
+                        customerCompanyId: string;
+                        currency: string;
+                        /** Format: date */
+                        issueDate: string;
+                        /** Format: date */
+                        taxPointDate: string;
+                        printLanguage: string | null;
+                        isReverseCharge: boolean;
+                        paymentMethod: string;
+                        reason: string | null;
+                        note: string | null;
+                        conversionRate: number;
+                        totalLines: number | null;
+                        grandTotal: number | null;
+                        totalLinesAccounting: number | null;
+                        grandTotalAccounting: number | null;
+                        lines: {
+                            /** Format: uuid */
+                            id: string;
+                            position: number;
+                            /** Format: uuid */
+                            invoiceLineId: string | null;
+                            /** Format: uuid */
+                            productId: string | null;
+                            narration: string;
+                            quantity: number;
+                            unitPrice: number | null;
+                            /** Format: uuid */
+                            taxRateId: string;
+                            taxRatePercent: number;
+                            lineTotal: number;
+                            discountPercent: number;
+                        }[];
+                        vatRows: {
+                            ratePercent: number;
+                            base: number;
+                            vat: number;
+                            total: number;
+                            baseAccounting: number;
+                            vatAccounting: number;
+                            totalAccounting: number;
+                            discount: number;
+                        }[];
+                        version: string;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        confirmedAt: string | null;
+                        discountPercent: number;
+                    };
+                };
+            };
+            /** @description The request is malformed or fails validation, or a tenant is required. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing, invalid or expired credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The caller lacks the permission, the feature is off, or the tenant is suspended or does not match. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The resource does not exist or is not visible to the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description If-Match does not match the current version of the resource. */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The Idempotency-Key was used with a different request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description If-Match is required and missing. */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A request with the same Idempotency-Key is still being processed, or the service is unavailable; retry after the number of seconds in the Retry-After header. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    invoicingCreditNotesPrint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                creditNoteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The printable credit note as an HTML page. A draft is not printed: 409. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request is malformed or fails validation, or a tenant is required. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing, invalid or expired credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The caller lacks the permission, the feature is off, or the tenant is suspended or does not match. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The resource does not exist or is not visible to the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    invoicingCreditNotesPrintLinkCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                creditNoteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A print link of a confirmed credit note: a URL on this API that opens the printable page once, within one minute, without any other credential. A draft is not printed: 409. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        url: string;
+                        /** Format: date-time */
+                        expiresAt: string;
+                    };
+                };
+            };
+            /** @description The request is malformed or fails validation, or a tenant is required. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing, invalid or expired credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The caller lacks the permission, the feature is off, or the tenant is suspended or does not match. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The resource does not exist or is not visible to the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     invoicingCustomerGroupsList: {
         parameters: {
             query?: {
@@ -2935,6 +3865,76 @@ export interface operations {
             };
         };
     };
+    invoicingCustomerCreditPosition: {
+        parameters: {
+            query?: {
+                /** @description A draft of this customer whose total is counted too. */
+                draftId?: string;
+            };
+            header?: never;
+            path: {
+                customerCompanyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What a customer owes against the credit limit: the limit, the open amount of unpaid and partly paid invoices in its currency, the amount of invoices without a payment state, and whether the open amount plus the draft of draftId is above the limit. A warning only: nothing is refused because of it. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        customerCompanyId: string;
+                        creditLimit: number | null;
+                        currency: string | null;
+                        openAmount: number | null;
+                        unknownAmount: number | null;
+                        otherCurrencies: boolean;
+                        exceeded: boolean;
+                    };
+                };
+            };
+            /** @description The request is malformed or fails validation, or a tenant is required. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing, invalid or expired credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The caller lacks the permission, the feature is off, or the tenant is suspended or does not match. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The resource does not exist or is not visible to the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     invoicingCustomerSettingsGet: {
         parameters: {
             query?: never;
@@ -2946,7 +3946,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The invoicing settings of a customer: the group and the invoicing e-mail. */
+            /** @description The invoicing settings of a customer: the group, the invoicing e-mail, the payment term and the credit limit. */
             200: {
                 headers: {
                     /** @description The strong entity tag of the resource: its version in double quotes. */
@@ -2963,6 +3963,9 @@ export interface operations {
                         version: string;
                         /** Format: date-time */
                         updatedAt: string;
+                        paymentTermDays: number | null;
+                        creditLimit: number | null;
+                        creditCurrency: string | null;
                     };
                 };
             };
@@ -3019,11 +4022,14 @@ export interface operations {
                     /** Format: uuid */
                     customerGroupId: string | null;
                     invoicingEmail: string | null;
+                    paymentTermDays: number | null;
+                    creditLimit: number | null;
+                    creditCurrency: string | null;
                 };
             };
         };
         responses: {
-            /** @description Set the group and the invoicing e-mail of a customer; a customer without settings gets them. A change of existing settings needs If-Match. */
+            /** @description Set the group, the invoicing e-mail, the payment term and the credit limit (with its currency) of a customer; a customer without settings gets them. The group and the e-mail are replaced; the term and the limit only when the body names them, null clearing them. A change of existing settings needs If-Match. */
             200: {
                 headers: {
                     /** @description The strong entity tag of the resource: its version in double quotes. */
@@ -3040,6 +4046,9 @@ export interface operations {
                         version: string;
                         /** Format: date-time */
                         updatedAt: string;
+                        paymentTermDays: number | null;
+                        creditLimit: number | null;
+                        creditCurrency: string | null;
                     };
                 };
             };
@@ -3089,6 +4098,8 @@ export interface operations {
                 sort?: string;
                 includeTotal?: boolean;
                 q?: string;
+                /** @description The day filter[overdue] asks about (yyyy-MM-dd), usually the date of the user; today in UTC without it. */
+                asOf?: string;
             };
             header?: never;
             path?: never;
@@ -3096,7 +4107,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The invoices of the current tenant, newest first, without lines; filter[sellerId], filter[customerCompanyId], filter[status] (draft or confirmed), filter[issuedFrom] and filter[issuedTo] (yyyy-MM-dd); q finds a document number. */
+            /** @description The invoices of the current tenant, newest first, without lines; filter[sellerId], filter[customerCompanyId], filter[status] (draft or confirmed), filter[issuedFrom] and filter[issuedTo] (yyyy-MM-dd); q finds a document number. Of confirmed invoices only: filter[paymentState] (any of unpaid, partlyPaid, paid, unknown), filter[dueDate] with [lt], [lte], [gt] or [gte], filter[unpaid]=true and filter[overdue]=true (due before asOf, today in UTC without it). sort=dueDate or -dueDate sorts by the due date. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3143,6 +4154,9 @@ export interface operations {
                                 taxRateId: string;
                                 taxRatePercent: number;
                                 lineTotal: number;
+                                agreedPrice: boolean;
+                                discountPercent: number;
+                                discountAmount: number;
                             }[];
                             vatRows: {
                                 ratePercent: number;
@@ -3152,6 +4166,7 @@ export interface operations {
                                 baseAccounting: number;
                                 vatAccounting: number;
                                 totalAccounting: number;
+                                discount: number;
                             }[];
                             version: string;
                             /** Format: date-time */
@@ -3167,6 +4182,25 @@ export interface operations {
                             paymentStateVersion: number | null;
                             /** Format: date-time */
                             paymentStateAsOf: string | null;
+                            creditedTotal: number | null;
+                            creditedTotalAccounting: number | null;
+                            outstanding: number | null;
+                            source: {
+                                module: string;
+                                type: string;
+                                id: string;
+                                label: string | null;
+                            } | null;
+                            discountPercent: number;
+                            subtotal: number | null;
+                            instalments: {
+                                /** Format: date */
+                                dueDate: string;
+                                amount: number;
+                            }[];
+                            amountDue: number | null;
+                            /** Format: date */
+                            nextDueDate: string | null;
                         }[];
                         nextCursor: string | null;
                         /** @default null */
@@ -3253,6 +4287,8 @@ export interface operations {
                     paymentMethod?: string | null;
                     /** @default false */
                     paidAtConfirmation?: boolean;
+                    /** @default null */
+                    discountPercent?: number | null;
                 };
             };
         };
@@ -3305,6 +4341,9 @@ export interface operations {
                             taxRateId: string;
                             taxRatePercent: number;
                             lineTotal: number;
+                            agreedPrice: boolean;
+                            discountPercent: number;
+                            discountAmount: number;
                         }[];
                         vatRows: {
                             ratePercent: number;
@@ -3314,6 +4353,7 @@ export interface operations {
                             baseAccounting: number;
                             vatAccounting: number;
                             totalAccounting: number;
+                            discount: number;
                         }[];
                         version: string;
                         /** Format: date-time */
@@ -3329,6 +4369,25 @@ export interface operations {
                         paymentStateVersion: number | null;
                         /** Format: date-time */
                         paymentStateAsOf: string | null;
+                        creditedTotal: number | null;
+                        creditedTotalAccounting: number | null;
+                        outstanding: number | null;
+                        source: {
+                            module: string;
+                            type: string;
+                            id: string;
+                            label: string | null;
+                        } | null;
+                        discountPercent: number;
+                        subtotal: number | null;
+                        instalments: {
+                            /** Format: date */
+                            dueDate: string;
+                            amount: number;
+                        }[];
+                        amountDue: number | null;
+                        /** Format: date */
+                        nextDueDate: string | null;
                     };
                 };
             };
@@ -3381,7 +4440,10 @@ export interface operations {
     };
     invoicingInvoicesGet: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The day amountDue and nextDueDate are of (yyyy-MM-dd), usually the date of the user; today in UTC without it. */
+                asOf?: string;
+            };
             header?: never;
             path: {
                 invoiceId: string;
@@ -3390,7 +4452,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description One invoice with its lines and, once confirmed, its VAT rows. */
+            /** @description One invoice with its lines, its instalments and, once confirmed, its VAT rows. amountDue and nextDueDate of an invoice in instalments are of the day asOf. */
             200: {
                 headers: {
                     /** @description The strong entity tag of the resource: its version in double quotes. */
@@ -3438,6 +4500,9 @@ export interface operations {
                             taxRateId: string;
                             taxRatePercent: number;
                             lineTotal: number;
+                            agreedPrice: boolean;
+                            discountPercent: number;
+                            discountAmount: number;
                         }[];
                         vatRows: {
                             ratePercent: number;
@@ -3447,6 +4512,7 @@ export interface operations {
                             baseAccounting: number;
                             vatAccounting: number;
                             totalAccounting: number;
+                            discount: number;
                         }[];
                         version: string;
                         /** Format: date-time */
@@ -3462,6 +4528,25 @@ export interface operations {
                         paymentStateVersion: number | null;
                         /** Format: date-time */
                         paymentStateAsOf: string | null;
+                        creditedTotal: number | null;
+                        creditedTotalAccounting: number | null;
+                        outstanding: number | null;
+                        source: {
+                            module: string;
+                            type: string;
+                            id: string;
+                            label: string | null;
+                        } | null;
+                        discountPercent: number;
+                        subtotal: number | null;
+                        instalments: {
+                            /** Format: date */
+                            dueDate: string;
+                            amount: number;
+                        }[];
+                        amountDue: number | null;
+                        /** Format: date */
+                        nextDueDate: string | null;
                     };
                 };
             };
@@ -3613,6 +4698,7 @@ export interface operations {
                     conversionRate?: number | null;
                     paymentMethod?: string | null;
                     paidAtConfirmation?: boolean | null;
+                    discountPercent?: number | null;
                 };
                 "application/json": {
                     /** Format: uuid */
@@ -3633,6 +4719,7 @@ export interface operations {
                     conversionRate?: number | null;
                     paymentMethod?: string | null;
                     paidAtConfirmation?: boolean | null;
+                    discountPercent?: number | null;
                 };
             };
         };
@@ -3685,6 +4772,9 @@ export interface operations {
                             taxRateId: string;
                             taxRatePercent: number;
                             lineTotal: number;
+                            agreedPrice: boolean;
+                            discountPercent: number;
+                            discountAmount: number;
                         }[];
                         vatRows: {
                             ratePercent: number;
@@ -3694,6 +4784,7 @@ export interface operations {
                             baseAccounting: number;
                             vatAccounting: number;
                             totalAccounting: number;
+                            discount: number;
                         }[];
                         version: string;
                         /** Format: date-time */
@@ -3709,6 +4800,25 @@ export interface operations {
                         paymentStateVersion: number | null;
                         /** Format: date-time */
                         paymentStateAsOf: string | null;
+                        creditedTotal: number | null;
+                        creditedTotalAccounting: number | null;
+                        outstanding: number | null;
+                        source: {
+                            module: string;
+                            type: string;
+                            id: string;
+                            label: string | null;
+                        } | null;
+                        discountPercent: number;
+                        subtotal: number | null;
+                        instalments: {
+                            /** Format: date */
+                            dueDate: string;
+                            amount: number;
+                        }[];
+                        amountDue: number | null;
+                        /** Format: date */
+                        nextDueDate: string | null;
                     };
                 };
             };
@@ -3832,6 +4942,9 @@ export interface operations {
                             taxRateId: string;
                             taxRatePercent: number;
                             lineTotal: number;
+                            agreedPrice: boolean;
+                            discountPercent: number;
+                            discountAmount: number;
                         }[];
                         vatRows: {
                             ratePercent: number;
@@ -3841,6 +4954,7 @@ export interface operations {
                             baseAccounting: number;
                             vatAccounting: number;
                             totalAccounting: number;
+                            discount: number;
                         }[];
                         version: string;
                         /** Format: date-time */
@@ -3856,6 +4970,25 @@ export interface operations {
                         paymentStateVersion: number | null;
                         /** Format: date-time */
                         paymentStateAsOf: string | null;
+                        creditedTotal: number | null;
+                        creditedTotalAccounting: number | null;
+                        outstanding: number | null;
+                        source: {
+                            module: string;
+                            type: string;
+                            id: string;
+                            label: string | null;
+                        } | null;
+                        discountPercent: number;
+                        subtotal: number | null;
+                        instalments: {
+                            /** Format: date */
+                            dueDate: string;
+                            amount: number;
+                        }[];
+                        amountDue: number | null;
+                        /** Format: date */
+                        nextDueDate: string | null;
                     };
                 };
             };
@@ -3915,6 +5048,181 @@ export interface operations {
             };
             /** @description If-Match is required and missing. */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A request with the same Idempotency-Key is still being processed, or the service is unavailable; retry after the number of seconds in the Retry-After header. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    invoicingCreditNotesCreate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description A key chosen by the client for this request: a repeated request with the same key and body returns the original response, the same key with another body is refused with 422. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                invoiceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date */
+                    taxPointDate: string | null;
+                    /** @default null */
+                    reason?: string | null;
+                    /** @default null */
+                    note?: string | null;
+                    /**
+                     * Format: date
+                     * @default null
+                     */
+                    issueDate?: string | null;
+                    /** @default null */
+                    lines?: {
+                        /**
+                         * Format: uuid
+                         * @default null
+                         */
+                        invoiceLineId?: string | null;
+                        /** @default null */
+                        quantity?: number | null;
+                        /** @default null */
+                        ratePercent?: number | null;
+                        /** @default null */
+                        narration?: string | null;
+                        /** @default null */
+                        amount?: number | null;
+                    }[] | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Create a draft credit note for a confirmed invoice with a total above zero. Without lines it takes everything that remains. The totals and the number are not the client's. */
+            201: {
+                headers: {
+                    /** @description The strong entity tag of the resource: its version in double quotes. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        status: string;
+                        documentNumber: string | null;
+                        /** Format: uuid */
+                        correctedInvoiceId: string;
+                        correctedDocumentNumber: string | null;
+                        /** Format: uuid */
+                        sellerId: string;
+                        /** Format: uuid */
+                        customerCompanyId: string;
+                        currency: string;
+                        /** Format: date */
+                        issueDate: string;
+                        /** Format: date */
+                        taxPointDate: string;
+                        printLanguage: string | null;
+                        isReverseCharge: boolean;
+                        paymentMethod: string;
+                        reason: string | null;
+                        note: string | null;
+                        conversionRate: number;
+                        totalLines: number | null;
+                        grandTotal: number | null;
+                        totalLinesAccounting: number | null;
+                        grandTotalAccounting: number | null;
+                        lines: {
+                            /** Format: uuid */
+                            id: string;
+                            position: number;
+                            /** Format: uuid */
+                            invoiceLineId: string | null;
+                            /** Format: uuid */
+                            productId: string | null;
+                            narration: string;
+                            quantity: number;
+                            unitPrice: number | null;
+                            /** Format: uuid */
+                            taxRateId: string;
+                            taxRatePercent: number;
+                            lineTotal: number;
+                            discountPercent: number;
+                        }[];
+                        vatRows: {
+                            ratePercent: number;
+                            base: number;
+                            vat: number;
+                            total: number;
+                            baseAccounting: number;
+                            vatAccounting: number;
+                            totalAccounting: number;
+                            discount: number;
+                        }[];
+                        version: string;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        confirmedAt: string | null;
+                        discountPercent: number;
+                    };
+                };
+            };
+            /** @description The request is malformed or fails validation, or a tenant is required. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing, invalid or expired credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The caller lacks the permission, the feature is off, or the tenant is suspended or does not match. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The resource does not exist or is not visible to the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The Idempotency-Key was used with a different request. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3995,6 +5303,9 @@ export interface operations {
                             taxRateId: string;
                             taxRatePercent: number;
                             lineTotal: number;
+                            agreedPrice: boolean;
+                            discountPercent: number;
+                            discountAmount: number;
                         }[];
                         vatRows: {
                             ratePercent: number;
@@ -4004,6 +5315,7 @@ export interface operations {
                             baseAccounting: number;
                             vatAccounting: number;
                             totalAccounting: number;
+                            discount: number;
                         }[];
                         version: string;
                         /** Format: date-time */
@@ -4019,6 +5331,25 @@ export interface operations {
                         paymentStateVersion: number | null;
                         /** Format: date-time */
                         paymentStateAsOf: string | null;
+                        creditedTotal: number | null;
+                        creditedTotalAccounting: number | null;
+                        outstanding: number | null;
+                        source: {
+                            module: string;
+                            type: string;
+                            id: string;
+                            label: string | null;
+                        } | null;
+                        discountPercent: number;
+                        subtotal: number | null;
+                        instalments: {
+                            /** Format: date */
+                            dueDate: string;
+                            amount: number;
+                        }[];
+                        amountDue: number | null;
+                        /** Format: date */
+                        nextDueDate: string | null;
                     };
                 };
             };
@@ -4078,6 +5409,184 @@ export interface operations {
             };
         };
     };
+    invoicingInvoiceInstalmentsSet: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The version of the resource this change is based on, as a strong entity tag: the ETag of the resource. */
+                "If-Match": string;
+            };
+            path: {
+                invoiceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    instalments: {
+                        /** Format: date */
+                        dueDate: string | null;
+                        amount: number | null;
+                    }[] | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Set the instalments of a draft as a whole: two to sixty with rising dates from the issue date on, or an empty list to remove them. The due date is the last of them; confirming asks that they add up to the grand total. */
+            200: {
+                headers: {
+                    /** @description The strong entity tag of the resource: its version in double quotes. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        status: string;
+                        documentNumber: string | null;
+                        /** Format: uuid */
+                        sellerId: string;
+                        /** Format: uuid */
+                        customerCompanyId: string;
+                        currency: string;
+                        /** Format: date */
+                        issueDate: string;
+                        /** Format: date */
+                        taxPointDate: string;
+                        /** Format: date */
+                        dueDate: string;
+                        paymentTermDays: number;
+                        printLanguage: string | null;
+                        isReverseCharge: boolean;
+                        /** Format: uuid */
+                        bankAccountId: string | null;
+                        note: string | null;
+                        conversionRate: number;
+                        totalLines: number | null;
+                        grandTotal: number | null;
+                        totalLinesAccounting: number | null;
+                        grandTotalAccounting: number | null;
+                        lines: {
+                            /** Format: uuid */
+                            id: string;
+                            position: number;
+                            /** Format: uuid */
+                            productId: string | null;
+                            narration: string;
+                            quantity: number;
+                            unitPrice: number | null;
+                            /** Format: uuid */
+                            taxRateId: string;
+                            taxRatePercent: number;
+                            lineTotal: number;
+                            agreedPrice: boolean;
+                            discountPercent: number;
+                            discountAmount: number;
+                        }[];
+                        vatRows: {
+                            ratePercent: number;
+                            base: number;
+                            vat: number;
+                            total: number;
+                            baseAccounting: number;
+                            vatAccounting: number;
+                            totalAccounting: number;
+                            discount: number;
+                        }[];
+                        version: string;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        confirmedAt: string | null;
+                        paymentMethod: string;
+                        paidAtConfirmation: boolean;
+                        paymentState: string | null;
+                        paidAmount: number | null;
+                        paymentStateVersion: number | null;
+                        /** Format: date-time */
+                        paymentStateAsOf: string | null;
+                        creditedTotal: number | null;
+                        creditedTotalAccounting: number | null;
+                        outstanding: number | null;
+                        source: {
+                            module: string;
+                            type: string;
+                            id: string;
+                            label: string | null;
+                        } | null;
+                        discountPercent: number;
+                        subtotal: number | null;
+                        instalments: {
+                            /** Format: date */
+                            dueDate: string;
+                            amount: number;
+                        }[];
+                        amountDue: number | null;
+                        /** Format: date */
+                        nextDueDate: string | null;
+                    };
+                };
+            };
+            /** @description The request is malformed or fails validation, or a tenant is required. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing, invalid or expired credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The caller lacks the permission, the feature is off, or the tenant is suspended or does not match. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The resource does not exist or is not visible to the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description If-Match does not match the current version of the resource. */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description If-Match is required and missing. */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     invoicingInvoiceLinesCreate: {
         parameters: {
             query?: never;
@@ -4109,6 +5618,8 @@ export interface operations {
                      * @default null
                      */
                     productId?: string | null;
+                    /** @default null */
+                    discountPercent?: number | null;
                 };
             };
         };
@@ -4161,6 +5672,9 @@ export interface operations {
                             taxRateId: string;
                             taxRatePercent: number;
                             lineTotal: number;
+                            agreedPrice: boolean;
+                            discountPercent: number;
+                            discountAmount: number;
                         }[];
                         vatRows: {
                             ratePercent: number;
@@ -4170,6 +5684,7 @@ export interface operations {
                             baseAccounting: number;
                             vatAccounting: number;
                             totalAccounting: number;
+                            discount: number;
                         }[];
                         version: string;
                         /** Format: date-time */
@@ -4185,6 +5700,25 @@ export interface operations {
                         paymentStateVersion: number | null;
                         /** Format: date-time */
                         paymentStateAsOf: string | null;
+                        creditedTotal: number | null;
+                        creditedTotalAccounting: number | null;
+                        outstanding: number | null;
+                        source: {
+                            module: string;
+                            type: string;
+                            id: string;
+                            label: string | null;
+                        } | null;
+                        discountPercent: number;
+                        subtotal: number | null;
+                        instalments: {
+                            /** Format: date */
+                            dueDate: string;
+                            amount: number;
+                        }[];
+                        amountDue: number | null;
+                        /** Format: date */
+                        nextDueDate: string | null;
                     };
                 };
             };
@@ -4325,6 +5859,9 @@ export interface operations {
                             taxRateId: string;
                             taxRatePercent: number;
                             lineTotal: number;
+                            agreedPrice: boolean;
+                            discountPercent: number;
+                            discountAmount: number;
                         }[];
                         vatRows: {
                             ratePercent: number;
@@ -4334,6 +5871,7 @@ export interface operations {
                             baseAccounting: number;
                             vatAccounting: number;
                             totalAccounting: number;
+                            discount: number;
                         }[];
                         version: string;
                         /** Format: date-time */
@@ -4349,6 +5887,25 @@ export interface operations {
                         paymentStateVersion: number | null;
                         /** Format: date-time */
                         paymentStateAsOf: string | null;
+                        creditedTotal: number | null;
+                        creditedTotalAccounting: number | null;
+                        outstanding: number | null;
+                        source: {
+                            module: string;
+                            type: string;
+                            id: string;
+                            label: string | null;
+                        } | null;
+                        discountPercent: number;
+                        subtotal: number | null;
+                        instalments: {
+                            /** Format: date */
+                            dueDate: string;
+                            amount: number;
+                        }[];
+                        amountDue: number | null;
+                        /** Format: date */
+                        nextDueDate: string | null;
                     };
                 };
             };
@@ -4432,6 +5989,7 @@ export interface operations {
                     taxRateId?: string | null;
                     /** Format: uuid */
                     productId?: string | null;
+                    discountPercent?: number | null;
                 };
                 "application/json": {
                     narration?: string | null;
@@ -4442,6 +6000,7 @@ export interface operations {
                     taxRateId?: string | null;
                     /** Format: uuid */
                     productId?: string | null;
+                    discountPercent?: number | null;
                 };
             };
         };
@@ -4494,6 +6053,9 @@ export interface operations {
                             taxRateId: string;
                             taxRatePercent: number;
                             lineTotal: number;
+                            agreedPrice: boolean;
+                            discountPercent: number;
+                            discountAmount: number;
                         }[];
                         vatRows: {
                             ratePercent: number;
@@ -4503,6 +6065,7 @@ export interface operations {
                             baseAccounting: number;
                             vatAccounting: number;
                             totalAccounting: number;
+                            discount: number;
                         }[];
                         version: string;
                         /** Format: date-time */
@@ -4518,6 +6081,25 @@ export interface operations {
                         paymentStateVersion: number | null;
                         /** Format: date-time */
                         paymentStateAsOf: string | null;
+                        creditedTotal: number | null;
+                        creditedTotalAccounting: number | null;
+                        outstanding: number | null;
+                        source: {
+                            module: string;
+                            type: string;
+                            id: string;
+                            label: string | null;
+                        } | null;
+                        discountPercent: number;
+                        subtotal: number | null;
+                        instalments: {
+                            /** Format: date */
+                            dueDate: string;
+                            amount: number;
+                        }[];
+                        amountDue: number | null;
+                        /** Format: date */
+                        nextDueDate: string | null;
                     };
                 };
             };
@@ -4607,7 +6189,9 @@ export interface operations {
                             baseAccounting: number;
                             vatAccounting: number;
                             totalAccounting: number;
+                            discount: number;
                         }[];
+                        subtotal: number;
                     };
                 };
             };
@@ -7327,7 +8911,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The printable invoice of a print link, as an HTML page with a strict Content-Security-Policy. The link is the only credential; it is consumed by the first request, and a repeat, an expired or an unknown link is 410. */
+            /** @description The printable invoice or credit note of a print link, as an HTML page with a strict Content-Security-Policy. The link is the only credential; it is consumed by the first request, and a repeat, an expired or an unknown link is 410. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -7352,7 +8936,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The printable invoice of a print link, as an HTML page with a strict Content-Security-Policy. The link is the only credential; it is consumed by the first request, and a repeat, an expired or an unknown link is 410. */
+            /** @description The printable invoice or credit note of a print link, as an HTML page with a strict Content-Security-Policy. The link is the only credential; it is consumed by the first request, and a repeat, an expired or an unknown link is 410. */
             410: {
                 headers: {
                     [name: string]: unknown;
@@ -9412,11 +10996,13 @@ export interface operations {
                 "application/json": {
                     format: string | null;
                     firstCounter: number | null;
+                    /** @default null */
+                    documentType?: string | null;
                 };
             };
         };
         responses: {
-            /** @description Start a number series for a seller's invoices and retire the active one. Answers with the seller. */
+            /** @description Start a number series for a seller's invoices or credit notes (documentType) and retire the active one of that type. Answers with the seller. */
             201: {
                 headers: {
                     /** @description The strong entity tag of the resource: its version in double quotes. */

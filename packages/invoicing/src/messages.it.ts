@@ -165,6 +165,63 @@ const messages: Readonly<Record<string, string>> = {
   "invoicing.stale.detail":
     "La Sua modifica non è stata salvata perché il record è cambiato dopo che lo ha aperto.",
   "invoicing.stale.reload": "Carica la versione attuale",
+  "invoicing.field.discount": "Sconto (%)",
+  "invoicing.field.documentDiscount": "Sconto sull'intera fattura (%)",
+  "invoicing.field.subtotal": "Subtotale",
+  "invoicing.field.outstanding": "Residuo",
+  "invoicing.field.amountDue": "Importo scaduto",
+  "invoicing.field.nextDueDate": "Prossima scadenza",
+  "invoicing.field.creditedTotal": "Stornato",
+  "invoicing.field.amount": "Importo",
+  "invoicing.field.creditLimit": "Limite di credito",
+  "invoicing.field.creditCurrency": "Valuta del limite di credito",
+  "invoicing.totals.discountRow": "Sconto {percent} % con IVA {rate} %",
+  "invoicing.paymentState.unknown": "Non noto",
+  "invoicing.views.label": "Quali fatture",
+  "invoicing.views.all": "Tutte",
+  "invoicing.views.unpaid": "Non pagate",
+  "invoicing.views.overdue": "Scadute",
+  "invoicing.views.noneUnpaid": "Nulla è da pagare.",
+  "invoicing.views.noneOverdue": "Nulla è scaduto.",
+  "invoicing.views.unknown":
+    "{count, plural, one {# fattura confermata non ha uno stato di pagamento e non è in questo elenco.} other {# fatture confermate non hanno uno stato di pagamento e non sono in questo elenco.}}",
+  "invoicing.views.noPayments":
+    "In questa applicazione i pagamenti non vengono registrati, quindi non si sa quali fatture siano non pagate o scadute.",
+  "invoicing.source.createdFrom": "Creata da {label} ({module}, {type})",
+  "invoicing.lines.agreedPrice": "Prezzo concordato",
+  "invoicing.lines.agreedHint": "Concordato nell'origine; un altro prezzo annulla l'accordo",
+  "invoicing.lines.removeAgreed.title": "Rimuovere una riga con prezzo concordato?",
+  "invoicing.lines.removeAgreed.detail":
+    "Il suo prezzo è stato concordato nell'origine della fattura. Una riga rimossa non può essere ripristinata con quell'accordo.",
+  "invoicing.help.currencyAgreed":
+    "Una riga ha un prezzo concordato, quindi la valuta non può essere cambiata",
+  "invoicing.help.dueFromInstalments": "L'ultima rata determina la data di scadenza",
+  "invoicing.help.customerTerm": "In giorni; vuoto prende quello del venditore",
+  "invoicing.help.creditLimit": "Solo un avviso: le fatture si possono comunque creare e confermare",
+  "invoicing.terms.long":
+    "Un termine di pagamento oltre 60 giorni tra imprese richiede un accordo esplicito che non sia gravemente iniquo.",
+  "invoicing.instalments.title": "Rate",
+  "invoicing.instalments.none": "Nessuna rata: l'intero totale è dovuto alla data di scadenza.",
+  "invoicing.instalments.date": "Data di scadenza della rata {number}",
+  "invoicing.instalments.amount": "Importo della rata {number}",
+  "invoicing.instalments.remove": "Rimuovi la rata {number}",
+  "invoicing.instalments.removeAll": "Rimuovi tutte le rate",
+  "invoicing.instalments.add": "Aggiungi una rata",
+  "invoicing.instalments.save": "Salva le rate",
+  "invoicing.instalments.parts": "Numero di importi mensili",
+  "invoicing.instalments.firstDate": "Prima scadenza",
+  "invoicing.instalments.split": "Dividi il totale",
+  "invoicing.instalments.splitRefused":
+    "Il totale non si può dividere così: scegli da 2 a 60 importi e una prima scadenza.",
+  "invoicing.instalments.missing": "Manca ancora al totale: {amount}",
+  "invoicing.instalments.over": "Supera il totale di {amount}",
+  "invoicing.instalments.complete": "Le rate coprono il totale.",
+  "invoicing.instalments.atLeastTwo": "Le rate sono almeno due, o nessuna.",
+  "invoicing.credit.exceeded": "Con questa fattura il cliente supera il limite di credito",
+  "invoicing.credit.detail": "Limite {limit}, non pagato finora {open}.",
+  "invoicing.credit.unknown": "Non incluso, perché lo stato di pagamento non è noto: {amount}.",
+  "invoicing.credit.otherCurrencies":
+    "Il cliente ha anche fatture in altre valute, che non sono conteggiate.",
 };
 
 export default messages;

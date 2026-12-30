@@ -2,17 +2,20 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import { ifMatch, ApiError } from "@eolent/api-client";
 import { Allowed, usePermission } from "@eolent/core/react";
-import { ProblemAlert, useT } from "@eolent/shell";
+import { ProblemAlert, useIsoSuggestions, useT } from "@eolent/shell";
 import { useChange, useResource } from "@eolent/shell/data";
-import { Fields, StaleNotice } from "@eolent/shell/forms";
+import { Fields, StaleNotice, integerOrNull, numberOrNull } from "@eolent/shell/forms";
 import type { Values } from "@eolent/shell/forms";
-import { Button, Page, Spinner, Stack } from "@eolent/ui";
+import { Button, Page, Spinner, Stack, Text } from "@eolent/ui";
 import { useClient } from "./client.tsx";
 import { CompanyPicker } from "./picker.tsx";
 
 const manage = "Invoicing.Catalog.Manage";
 
-/** The invoicing settings of a customer: the customer group that picks its price list, and the e-mail the invoices go to. A customer is a Parties company chosen from the list. */
+/** A payment term above this between businesses needs an express agreement that is not grossly unfair (PRD CL1). */
+export const longPaymentTermDays = 60;
+
+/** The invoicing settings of a customer: the customer group that picks its price list, the e-mail the invoices go to, the payment term and the credit limit (a warning, never a refusal). A customer is a Parties company chosen from the list. */
 export function CustomerSettingsPage(): ReactNode {
   const t = useT();
   const [company, setCompany] = useState("");
@@ -52,6 +55,7 @@ function Settings(props: { readonly companyId: string }): ReactNode {
     [client, props.companyId],
   );
   const [edits, setEdits] = useState<Values>({});
+  const iso = useIsoSuggestions();
   if (result.state === "loading") {
     return <Spinner label={t("shell.loading")} />;
   }
@@ -62,6 +66,9 @@ function Settings(props: { readonly companyId: string }): ReactNode {
   const original: Values = {
     customerGroupId: existing?.customerGroupId ?? "",
     invoicingEmail: existing?.invoicingEmail ?? "",
+    paymentTermDays: String(existing?.paymentTermDays ?? ""),
+    creditLimit: String(existing?.creditLimit ?? ""),
+    creditCurrency: existing?.creditCurrency ?? "",
   };
   const values: Values = { ...original, ...edits };
   const options = [
@@ -88,6 +95,10 @@ function Settings(props: { readonly companyId: string }): ReactNode {
                   (values.customerGroupId ?? "") === "" ? null : (values.customerGroupId ?? ""),
                 invoicingEmail:
                   (values.invoicingEmail ?? "").trim() === "" ? null : (values.invoicingEmail ?? "").trim(),
+                // Named in every save: the form holds what was loaded, and an emptied field clears the value.
+                paymentTermDays: integerOrNull(values.paymentTermDays) as number | null,
+                creditLimit: numberOrNull(values.creditLimit) as number | null,
+                creditCurrency: (values.creditCurrency ?? "").trim().toUpperCase() || null,
               },
             }),
           )
@@ -106,6 +117,24 @@ function Settings(props: { readonly companyId: string }): ReactNode {
           specs={[
             { name: "customerGroupId", label: t("invoicing.field.group"), type: "select", options },
             { name: "invoicingEmail", label: t("invoicing.field.invoicingEmail"), type: "email" },
+            {
+              name: "paymentTermDays",
+              label: t("invoicing.field.paymentTerm"),
+              type: "integer",
+              help: t("invoicing.help.customerTerm"),
+            },
+            {
+              name: "creditLimit",
+              label: t("invoicing.field.creditLimit"),
+              type: "decimal",
+              help: t("invoicing.help.creditLimit"),
+            },
+            {
+              name: "creditCurrency",
+              label: t("invoicing.field.creditCurrency"),
+              help: t("invoicing.help.currency"),
+              suggestions: iso.currencies,
+            },
           ]}
           values={values}
           errors={change.fields}
@@ -114,6 +143,11 @@ function Settings(props: { readonly companyId: string }): ReactNode {
             setEdits((previous) => ({ ...previous, [name]: value }));
           }}
         />
+        {Number(values.paymentTermDays) > longPaymentTermDays ? (
+          <Text role="note" size="sm" tone="muted">
+            {t("invoicing.terms.long")}
+          </Text>
+        ) : null}
         <StaleNotice
           stale={change.stale}
           onReload={() => {

@@ -19,6 +19,8 @@ import {
   invoicingModule,
   numberExample,
 } from "./index.ts";
+import { addMonths, localDay } from "./dates.ts";
+import { fromCents, splitAmount, toCents } from "./amounts.ts";
 import { useNumber } from "./money.ts";
 
 afterEach(cleanup);
@@ -136,6 +138,26 @@ async function pickCompany(root: BoundFunctions<typeof queries>, label: string, 
   fireEvent.change(box, { target: { value: name } });
   fireEvent.click(within(await root.findByRole("listbox")).getByRole("option", { name }));
 }
+
+describe("exact amounts and days", () => {
+  it("reads and writes amounts without a float, and splits a total with the remainder last", () => {
+    expect(toCents("99,9")).toBe(9990n);
+    expect(toCents(0.1)).toBe(10n);
+    expect(toCents("1.005")).toBeUndefined();
+    expect(fromCents(-5n)).toBe("-0.05");
+    expect(splitAmount(1000n, 3, 2)).toEqual([333n, 333n, 334n]);
+    // A currency without decimals is split in whole units.
+    expect(splitAmount(100000n, 3, 0)).toEqual([33300n, 33300n, 33400n]);
+    expect(splitAmount(2n, 3, 2)).toBeUndefined();
+  });
+
+  it("moves a day by months, to the end of a shorter month", () => {
+    expect(addMonths("2026-12-31", 2)).toBe("2027-02-28");
+    expect(addMonths("2028-01-31", 1)).toBe("2028-02-29");
+    expect(addMonths("", 1)).toBe("");
+    expect(localDay(new Date(2027, 0, 5, 23, 59))).toBe("2027-01-05");
+  });
+});
 
 describe("numberExample", () => {
   it.each([
@@ -499,6 +521,45 @@ describe("the price lists screen", () => {
 });
 
 describe("the customer settings screen", () => {
+  it("saves the payment term and the credit limit, notes a long term, and clears an emptied one", async () => {
+    const { client, calls } = fakeClient({
+      "GET /api/v1/companies": () => ({ items: [{ id: "c1", name: "Acme" }], nextCursor: null }),
+      "GET /api/v1/companies/{companyId}": () => ({ id: "c1", name: "Acme" }),
+      "GET /api/v1/customer-groups": () => ({ items: [] }),
+      "GET /api/v1/customers/{customerCompanyId}/invoicing-settings": () => ({
+        customerCompanyId: "c1",
+        customerGroupId: null,
+        invoicingEmail: null,
+        paymentTermDays: 30,
+        creditLimit: 5000,
+        creditCurrency: "CZK",
+        version: "v1",
+        updatedAt: "x",
+      }),
+      "PUT /api/v1/customers/{customerCompanyId}/invoicing-settings": () => {
+        throw problem(400, "Eolent.Validation");
+      },
+    });
+    render(
+      <Wrapper client={client} permissions={admin}>
+        <CustomerSettingsPage />
+      </Wrapper>,
+    );
+    await pickCompany(screen, "Customer", "Acme");
+    const term = await screen.findByLabelText("Payment term (days)");
+    expect(screen.queryByRole("note")).toBeNull();
+    fireEvent.change(term, { target: { value: "90" } });
+    expect(screen.getByRole("note").textContent).toContain("above 60 days");
+    fireEvent.change(screen.getByLabelText("Credit limit"), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText("Currency of the credit limit"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Refused");
+    expect(calls.find((call) => call.method === "PUT")?.options).toMatchObject({
+      body: { paymentTermDays: 90, creditLimit: null, creditCurrency: null },
+      headers: { "If-Match": '"v1"' },
+    });
+  });
+
   it("loads the settings of the chosen customer and saves the group and the e-mail", async () => {
     const { client, calls } = fakeClient({
       "GET /api/v1/companies": () => ({ items: [{ id: "c1", name: "Acme" }], nextCursor: null }),
@@ -649,6 +710,9 @@ describe("the invoices screen", () => {
     taxRateId: "r1",
     taxRatePercent: 21,
     lineTotal: 200,
+    agreedPrice: false,
+    discountPercent: 0,
+    discountAmount: 0,
   };
   const draft = {
     id: "i1",
@@ -676,6 +740,18 @@ describe("the invoices screen", () => {
     createdAt: "x",
     updatedAt: "x",
     confirmedAt: null,
+    paymentMethod: "bankTransfer",
+    paidAtConfirmation: false,
+    paymentState: null,
+    paidAmount: null,
+    creditedTotal: null,
+    outstanding: null,
+    source: null,
+    discountPercent: 0,
+    subtotal: null,
+    instalments: [],
+    amountDue: null,
+    nextDueDate: null,
   };
   const preview = {
     totalLines: 200,
@@ -724,6 +800,15 @@ describe("the invoices screen", () => {
     "GET /api/v1/invoices": () => ({ items: [current()], nextCursor: null }),
     "GET /api/v1/invoices/{invoiceId}": () => current(),
     "GET /api/v1/invoices/{invoiceId}/preview": () => preview,
+    "GET /api/v1/customers/{customerCompanyId}/credit-position": () => ({
+      customerCompanyId: "c1",
+      creditLimit: null,
+      currency: null,
+      openAmount: null,
+      unknownAmount: null,
+      otherCurrencies: false,
+      exceeded: false,
+    }),
     "GET /api/v1/sellers": () => sellers,
     "GET /api/v1/sellers/{sellerId}": () => sellers.items[0],
     "GET /api/v1/companies/{companyId}": () => ({ id: "c1", name: "Acme" }),
@@ -1446,6 +1531,373 @@ describe("the invoices screen", () => {
       body: { sellerId: "s1", customerCompanyId: "c1", isReverseCharge: false },
     });
     expect(await screen.findByRole("button", { name: "Confirm and take the number" })).toBeTruthy();
+  });
+
+  const confirmed = {
+    ...draft,
+    status: "confirmed",
+    documentNumber: "20261001",
+    grandTotal: 242,
+    totalLines: 200,
+    subtotal: 200,
+    vatRows: preview.vatRows,
+  };
+
+  async function open(
+    answers: Record<string, (options: Record<string, unknown> | undefined) => unknown>,
+    permissions: readonly string[] = all,
+    name = "Draft",
+  ): Promise<Call[]> {
+    const { client, calls } = fakeClient(answers);
+    render(
+      <Wrapper client={client} permissions={permissions}>
+        <InvoicesPage />
+      </Wrapper>,
+    );
+    fireEvent.click(await screen.findByRole("link", { name }));
+    await screen.findByTestId("totals");
+    return calls;
+  }
+
+  const sent = (calls: readonly Call[], method: string, path: string): Call | undefined =>
+    calls.filter((call) => call.method === method && call.path === path).at(-1);
+
+  /** The answers of the list, told apart by what was asked: the counts of the confirmed and of those with no payment state, and the rows. */
+  const counting = (confirmedCount: number, unknown: number, rows: readonly unknown[]) => ({
+    ...base(() => confirmed),
+    "GET /api/v1/invoices": (options: Record<string, unknown> | undefined) => {
+      const query = options?.query as { includeTotal?: boolean };
+      const filter = options?.filter as { paymentState?: string } | undefined;
+      return query.includeTotal === true
+        ? {
+            items: [],
+            nextCursor: null,
+            totalCount: filter?.paymentState === "unknown" ? unknown : confirmedCount,
+          }
+        : { items: rows, nextCursor: null };
+    },
+  });
+
+  const listed = (calls: readonly Call[]): Record<string, unknown> | undefined =>
+    calls
+      .filter(
+        (call) =>
+          call.path === "/api/v1/invoices" &&
+          (call.options?.query as { includeTotal?: boolean }).includeTotal !== true,
+      )
+      .at(-1)?.options;
+
+  it("has a view of unpaid and one of overdue invoices, asked for the person's own day, oldest due date first", async () => {
+    const owed = { ...confirmed, paymentState: "unpaid", outstanding: 142 };
+    const { client, calls } = fakeClient(counting(3, 1, [owed]));
+    render(
+      <Wrapper client={client} permissions={all}>
+        <InvoicesPage />
+      </Wrapper>,
+    );
+    await screen.findByRole("link", { name: "20261001" });
+    fireEvent.change(screen.getByLabelText("Filter by State"), { target: { value: "confirmed" } });
+    fireEvent.click(screen.getByRole("tab", { name: "Overdue" }));
+    await waitFor(() => {
+      expect(listed(calls)).toMatchObject({
+        query: { asOf: localDay() },
+        filter: { overdue: "true" },
+        sort: ["dueDate"],
+      });
+    });
+    // The state filter of the whole list does not follow into a view.
+    expect(listed(calls)?.filter).not.toHaveProperty("status");
+    expect(
+      await screen.findByText("1 confirmed invoice has no payment state and is not in this list."),
+    ).toBeTruthy();
+    expect(screen.getByText(/142\.00/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Created" })).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Unpaid" }));
+    await waitFor(() => {
+      expect(listed(calls)).toMatchObject({ filter: { unpaid: "true" } });
+    });
+  });
+
+  it("says that payments are not recorded, not that nothing is overdue, when no invoice has a payment state", async () => {
+    const { client } = fakeClient(counting(2, 2, []));
+    render(
+      <Wrapper client={client} permissions={all}>
+        <InvoicesPage />
+      </Wrapper>,
+    );
+    fireEvent.click(await screen.findByRole("tab", { name: "Overdue" }));
+    expect(await screen.findByText(/Payments are not recorded in this application/)).toBeTruthy();
+    expect(screen.queryByText("Nothing is overdue.")).toBeNull();
+  });
+
+  it("says that nothing is overdue when payment states are known", async () => {
+    const { client } = fakeClient(counting(2, 0, []));
+    render(
+      <Wrapper client={client} permissions={all}>
+        <InvoicesPage />
+      </Wrapper>,
+    );
+    fireEvent.click(await screen.findByRole("tab", { name: "Overdue" }));
+    expect(await screen.findByText("Nothing is overdue.")).toBeTruthy();
+  });
+
+  it("filters by payment state and due date and sorts by the due date", async () => {
+    const { client, calls } = fakeClient(base(() => confirmed));
+    render(
+      <Wrapper client={client} permissions={all}>
+        <InvoicesPage />
+      </Wrapper>,
+    );
+    fireEvent.change(await screen.findByLabelText("Filter by Payment"), { target: { value: "unknown" } });
+    fireEvent.change(screen.getByLabelText("Due date: from"), { target: { value: "2026-12-01" } });
+    fireEvent.click(screen.getByRole("button", { name: "Due date" }));
+    await waitFor(() => {
+      expect(listed(calls)).toMatchObject({
+        filter: { paymentState: "unknown", "dueDate[gte]": "2026-12-01" },
+        sort: ["dueDate"],
+      });
+    });
+  });
+
+  it("adds a line with a discount and changes the document discount with the version", async () => {
+    const calls = await open({
+      ...base(() => draft),
+      "POST /api/v1/invoices/{invoiceId}/lines": () => draft,
+      "PATCH /api/v1/invoices/{invoiceId}": () => draft,
+    });
+    expect(sent(calls, "GET", "/api/v1/invoices/{invoiceId}")?.options).toMatchObject({
+      query: { asOf: localDay() },
+    });
+    fireEvent.change(screen.getByLabelText("Discount on the whole invoice (%)"), { target: { value: "5" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(sent(calls, "PATCH", "/api/v1/invoices/{invoiceId}")?.options).toMatchObject({
+        body: { discountPercent: 5 },
+        headers: { "If-Match": '"v1"' },
+      });
+    });
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "More" } });
+    fireEvent.change(screen.getByLabelText("Unit price"), { target: { value: "10" } });
+    fireEvent.change(screen.getByLabelText("Discount (%)"), { target: { value: "12,5" } });
+    fireEvent.click(last(screen.getAllByRole("button", { name: "Add a line" })));
+    await waitFor(() => {
+      expect(sent(calls, "POST", "/api/v1/invoices/{invoiceId}/lines")?.options).toMatchObject({
+        body: { unitPrice: 10, discountPercent: 12.5 },
+      });
+    });
+  });
+
+  it("shows the discounts and the subtotal as the backend computed them", async () => {
+    await open({
+      ...base(() => ({
+        ...draft,
+        discountPercent: 10,
+        lines: [{ ...line, discountPercent: 20, discountAmount: 40, lineTotal: 160 }],
+      })),
+      "GET /api/v1/invoices/{invoiceId}/preview": () => ({
+        ...preview,
+        subtotal: 160,
+        totalLines: 144,
+        vatRows: [{ ...preview.vatRows[0], base: 144, discount: 16 }],
+      }),
+    });
+    const totals = await screen.findByTestId("totals");
+    expect(totals.textContent).toContain("Subtotal");
+    expect(totals.textContent).toContain("Discount 10 % at VAT 21 %");
+    expect(totals.textContent).toContain("-CZK");
+    expect(screen.getByText(/20 % \(/)).toBeTruthy();
+  });
+
+  const scheduled = {
+    ...draft,
+    dueDate: "2027-01-25",
+    instalments: [
+      { dueDate: "2026-12-25", amount: 100 },
+      { dueDate: "2027-01-25", amount: 100 },
+    ],
+  };
+
+  it("edits the instalments as a whole, says what is missing to the total and sends the version", async () => {
+    const calls = await open({
+      ...base(() => scheduled),
+      "PUT /api/v1/invoices/{invoiceId}/instalments": () => scheduled,
+    });
+    expect(await screen.findByText(/Still missing to the total: .*42\.00/)).toBeTruthy();
+    // The schedule decides the due date: it is shown as text, with no input.
+    expect(screen.getByRole("group", { name: "Due date" }).textContent).toContain("2027");
+    const save = screen.getByRole<HTMLButtonElement>("button", { name: "Save the instalments" });
+    expect(save.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Amount of instalment 2"), { target: { value: "150" } });
+    expect(screen.getByText(/Above the total by .*8\.00/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Amount of instalment 2"), { target: { value: "142,00" } });
+    expect(screen.getByText("The instalments add up to the total.")).toBeTruthy();
+    fireEvent.click(save);
+    await waitFor(() => {
+      expect(sent(calls, "PUT", "/api/v1/invoices/{invoiceId}/instalments")?.options).toMatchObject({
+        path: { invoiceId: "i1" },
+        body: {
+          instalments: [
+            { dueDate: "2026-12-25", amount: 100 },
+            { dueDate: "2027-01-25", amount: 142 },
+          ],
+        },
+        headers: { "If-Match": '"v1"' },
+      });
+    });
+  });
+
+  it("splits the total into monthly amounts, the last taking the remainder, and refuses one instalment", async () => {
+    const calls = await open({
+      ...base(() => draft),
+      "PUT /api/v1/invoices/{invoiceId}/instalments": () => draft,
+    });
+    fireEvent.change(screen.getByLabelText("Number of monthly amounts"), { target: { value: "1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Split the total" }));
+    expect(screen.getByText(/The total cannot be split like that/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Number of monthly amounts"), { target: { value: "3" } });
+    fireEvent.change(screen.getByLabelText("First due date"), { target: { value: "2026-12-31" } });
+    fireEvent.click(screen.getByRole("button", { name: "Split the total" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save the instalments" }));
+    await waitFor(() => {
+      expect(sent(calls, "PUT", "/api/v1/invoices/{invoiceId}/instalments")?.options).toMatchObject({
+        body: {
+          instalments: [
+            { dueDate: "2026-12-31", amount: 80.66 },
+            { dueDate: "2027-01-31", amount: 80.66 },
+            { dueDate: "2027-02-28", amount: 80.68 },
+          ],
+        },
+      });
+    });
+  });
+
+  it("removes the instalments with an empty list, and cannot save a single one", async () => {
+    const calls = await open({
+      ...base(() => scheduled),
+      "PUT /api/v1/invoices/{invoiceId}/instalments": () => draft,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Remove instalment 2" }));
+    expect(screen.getByText("There are at least two instalments, or none.")).toBeTruthy();
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Save the instalments" }).disabled).toBe(
+      true,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Remove all instalments" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save the instalments" }));
+    await waitFor(() => {
+      expect(sent(calls, "PUT", "/api/v1/invoices/{invoiceId}/instalments")?.options).toMatchObject({
+        body: { instalments: [] },
+      });
+    });
+  });
+
+  it("shows the refusal of the backend on the instalment it names", async () => {
+    await open({
+      ...base(() => scheduled),
+      "PUT /api/v1/invoices/{invoiceId}/instalments": () => {
+        throw new ApiError({
+          type: "urn:eolent:error:Eolent.Validation",
+          title: "Refused",
+          status: 400,
+          code: "Eolent.Validation",
+          traceId: "trace-1",
+          errors: [
+            { code: "Eolent.Validation.Invalid", pointer: "/instalments[1].dueDate", detail: "Too early" },
+          ] as unknown as Record<string, never>[],
+        });
+      },
+    });
+    fireEvent.change(screen.getByLabelText("Due date of instalment 2"), { target: { value: "2026-12-01" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save the instalments" }));
+    await waitFor(() => {
+      expect(screen.getByLabelText("Due date of instalment 2").getAttribute("aria-invalid")).toBe("true");
+    });
+  });
+
+  it("shows the schedule, the amount due and the next due date of a confirmed invoice, read only", async () => {
+    await open(
+      base(() => ({
+        ...confirmed,
+        instalments: scheduled.instalments,
+        paymentState: "partlyPaid",
+        paidAmount: 50,
+        outstanding: 192,
+        creditedTotal: -10,
+        amountDue: 50,
+        nextDueDate: "2027-01-25",
+      })),
+      all,
+      "20261001",
+    );
+    const totals = screen.getByTestId("totals").textContent;
+    for (const label of ["Outstanding", "Amount due", "Next due date", "Credited"]) {
+      expect(totals).toContain(label);
+    }
+    expect(screen.getByRole("heading", { name: "Instalments" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Save the instalments" })).toBeNull();
+  });
+
+  it("shows no way to change the instalments of a draft to who may not update it", async () => {
+    await open(
+      base(() => draft),
+      ["Invoicing.Invoices.Read"],
+    );
+    expect(screen.queryByRole("button", { name: "Split the total" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Instalments" })).toBeNull();
+  });
+
+  const over = {
+    customerCompanyId: "c1",
+    creditLimit: 1000,
+    currency: "CZK",
+    openAmount: 900,
+    unknownAmount: 300,
+    otherCurrencies: true,
+    exceeded: true,
+  };
+
+  it("warns of the credit limit on a draft, names what is unknown, and blocks nothing", async () => {
+    const calls = await open({
+      ...base(() => draft),
+      "GET /api/v1/customers/{customerCompanyId}/credit-position": () => over,
+    });
+    expect(await screen.findByText("This invoice takes the customer above the credit limit")).toBeTruthy();
+    expect(screen.getByText(/no payment state is known: .*300\.00/)).toBeTruthy();
+    expect(screen.getByText(/invoices in other currencies/)).toBeTruthy();
+    expect(
+      sent(calls, "GET", "/api/v1/customers/{customerCompanyId}/credit-position")?.options,
+    ).toMatchObject({ path: { customerCompanyId: "c1" }, query: { draftId: "i1" } });
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", { name: "Confirm and take the number" }).disabled,
+    ).toBe(false);
+  });
+
+  it("says where an invoice was created from, marks an agreed price and keeps its currency", async () => {
+    const calls = await open({
+      ...base(() => ({
+        ...draft,
+        source: { module: "orders", type: "order", id: "o1", label: "ORD-7" },
+        lines: [{ ...line, agreedPrice: true }],
+      })),
+      "DELETE /api/v1/invoices/{invoiceId}/lines/{lineId}": () => draft,
+    });
+    expect(screen.getByText("Created from ORD-7 (orders, order)")).toBeTruthy();
+    expect(screen.getByText("Agreed price")).toBeTruthy();
+    expect(screen.queryByRole("textbox", { name: "Currency" })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Currency" })).toBeNull();
+    expect(screen.getByRole("group", { name: "Currency" }).textContent).toBe("CZK");
+    expect(screen.getByText("A line has an agreed price, so the currency cannot be changed")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Edit line" }));
+    expect(screen.getByText(/another price gives up the agreement/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    // Removing it asks first: the agreement cannot be brought back.
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    const question = await screen.findByRole("dialog", { name: "Remove a line with an agreed price?" });
+    expect(calls.some((call) => call.method === "DELETE")).toBe(false);
+    fireEvent.click(within(question).getByRole("button", { name: "Remove" }));
+    await waitFor(() => {
+      expect(calls.some((call) => call.method === "DELETE")).toBe(true);
+    });
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   });
 });
 

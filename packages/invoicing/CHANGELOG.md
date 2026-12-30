@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+Needs the backend `Eolent.Invoicing` with the same rules (discounts, instalments, customer terms, unpaid and overdue lists, sources).
+
+### Added
+
+- The invoice list shows the due date, payment state and outstanding amount, filters by payment state and due date, sorts by the due date, and has **Unpaid** and **Overdue** views as of the person's own day.
+- A draft takes a discount per line and on the whole invoice; instalments are edited as a whole, with a hint of what is missing to the total and a split into monthly amounts. A confirmed invoice shows them, the amount due and the next due date, and what was credited.
+- Customer settings have a payment term and a credit limit with its currency; a draft warns when the customer would be above the limit.
+- An invoice created from another module says so; a price agreed there is marked, and the currency of such a draft cannot be changed.
+
+### Fixed
+
+- Undoing the removal of a line with a typed total sends the total again.
+
 ## 0.2.0-alpha.20
 
 **Upgrade from `0.2.0-alpha.19`:** raise `@eolent/invoicing` to `0.2.0-alpha.20`, and use it with the backend `Eolent.Invoicing` `0.2.0-alpha.20`. The package is built and tested against the kit `0.2.0-alpha.20` (`@eolent/api-client`, `@eolent/core`, `@eolent/shell`, `@eolent/ui`), one version for all of Eolent (hub ADR 0024); the peer ranges are unchanged.

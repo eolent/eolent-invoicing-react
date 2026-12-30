@@ -165,6 +165,63 @@ const messages: Readonly<Record<string, string>> = {
   "invoicing.stale.detail":
     "No se guardó su cambio porque el registro cambió después de que usted lo abriera.",
   "invoicing.stale.reload": "Cargar la versión actual",
+  "invoicing.field.discount": "Descuento (%)",
+  "invoicing.field.documentDiscount": "Descuento sobre toda la factura (%)",
+  "invoicing.field.subtotal": "Subtotal",
+  "invoicing.field.outstanding": "Pendiente",
+  "invoicing.field.amountDue": "Importe vencido",
+  "invoicing.field.nextDueDate": "Próximo vencimiento",
+  "invoicing.field.creditedTotal": "Abonado",
+  "invoicing.field.amount": "Importe",
+  "invoicing.field.creditLimit": "Límite de crédito",
+  "invoicing.field.creditCurrency": "Moneda del límite de crédito",
+  "invoicing.totals.discountRow": "Descuento {percent} % con IVA {rate} %",
+  "invoicing.paymentState.unknown": "Desconocido",
+  "invoicing.views.label": "Qué facturas",
+  "invoicing.views.all": "Todas",
+  "invoicing.views.unpaid": "Impagadas",
+  "invoicing.views.overdue": "Vencidas",
+  "invoicing.views.noneUnpaid": "No hay nada impagado.",
+  "invoicing.views.noneOverdue": "No hay nada vencido.",
+  "invoicing.views.unknown":
+    "{count, plural, one {# factura confirmada no tiene estado de pago y no está en esta lista.} other {# facturas confirmadas no tienen estado de pago y no están en esta lista.}}",
+  "invoicing.views.noPayments":
+    "En esta aplicación no se registran los pagos, así que no se sabe qué facturas están impagadas o vencidas.",
+  "invoicing.source.createdFrom": "Creada a partir de {label} ({module}, {type})",
+  "invoicing.lines.agreedPrice": "Precio acordado",
+  "invoicing.lines.agreedHint": "Acordado en el origen; otro precio anula el acuerdo",
+  "invoicing.lines.removeAgreed.title": "¿Quitar una línea con precio acordado?",
+  "invoicing.lines.removeAgreed.detail":
+    "Su precio se acordó en el origen de la factura. Una línea quitada no se puede restaurar con ese acuerdo.",
+  "invoicing.help.currencyAgreed":
+    "Una línea tiene un precio acordado, por lo que no se puede cambiar la moneda",
+  "invoicing.help.dueFromInstalments": "La última cuota fija la fecha de vencimiento",
+  "invoicing.help.customerTerm": "En días; vacío toma el del vendedor",
+  "invoicing.help.creditLimit": "Solo un aviso: se pueden seguir creando y confirmando facturas",
+  "invoicing.terms.long":
+    "Un plazo de pago de más de 60 días entre empresas requiere un acuerdo expreso que no sea manifiestamente abusivo.",
+  "invoicing.instalments.title": "Cuotas",
+  "invoicing.instalments.none": "Sin cuotas: todo el total vence en la fecha de vencimiento.",
+  "invoicing.instalments.date": "Fecha de vencimiento de la cuota {number}",
+  "invoicing.instalments.amount": "Importe de la cuota {number}",
+  "invoicing.instalments.remove": "Quitar la cuota {number}",
+  "invoicing.instalments.removeAll": "Quitar todas las cuotas",
+  "invoicing.instalments.add": "Añadir una cuota",
+  "invoicing.instalments.save": "Guardar las cuotas",
+  "invoicing.instalments.parts": "Número de importes mensuales",
+  "invoicing.instalments.firstDate": "Primer vencimiento",
+  "invoicing.instalments.split": "Repartir el total",
+  "invoicing.instalments.splitRefused":
+    "El total no se puede repartir así: elija de 2 a 60 importes y un primer vencimiento.",
+  "invoicing.instalments.missing": "Falta para llegar al total: {amount}",
+  "invoicing.instalments.over": "Supera el total en {amount}",
+  "invoicing.instalments.complete": "Las cuotas suman el total.",
+  "invoicing.instalments.atLeastTwo": "Hay al menos dos cuotas o ninguna.",
+  "invoicing.credit.exceeded": "Con esta factura el cliente supera el límite de crédito",
+  "invoicing.credit.detail": "Límite {limit}, impagado hasta ahora {open}.",
+  "invoicing.credit.unknown": "No incluido, porque no se conoce el estado de pago: {amount}.",
+  "invoicing.credit.otherCurrencies":
+    "El cliente también tiene facturas en otras monedas, que no se cuentan.",
 };
 
 export default messages;

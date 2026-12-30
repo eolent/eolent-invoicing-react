@@ -25,6 +25,7 @@ import {
   LoadMore,
   Page,
   Stack,
+  Tabs,
   Text,
   Toolbar,
 } from "@eolent/ui";
@@ -32,25 +33,36 @@ import type { DataGridLabels, GridColumn } from "@eolent/ui";
 import { useClient } from "./client.tsx";
 import type { InvoicingFilterableProperties, InvoicingSortableProperties } from "./api.ts";
 import { useMoney } from "./money.ts";
-import { InvoiceEditor } from "./invoice-editor.tsx";
+import { localDay } from "./dates.ts";
+import { InvoiceEditor, paymentStateLabel } from "./invoice-editor.tsx";
 import { CompanyPicker, useCompanyNames } from "./picker.tsx";
 import { asInvoiceBody } from "./types.ts";
 import type { InvoiceResponse } from "./types.ts";
 
 // What the list declares (x-eolent-sortable and x-eolent-filterable); the search `q` and the range of issue dates stay in the toolbar.
-const sortable: readonly InvoicingSortableProperties["/api/v1/invoices"][] = ["createdAt"];
-const filterable: readonly InvoicingFilterableProperties["/api/v1/invoices"][] = ["status", "sellerId"];
+const sortable: readonly InvoicingSortableProperties["/api/v1/invoices"][] = ["createdAt", "dueDate"];
+const filterable: readonly InvoicingFilterableProperties["/api/v1/invoices"][] = [
+  "status",
+  "sellerId",
+  "paymentState",
+  "dueDate",
+];
+/** The views of unpaid and overdue invoices (PRD L3, L4): the value of `?view=` and the filter of the API have the same name. */
+const views = ["unpaid", "overdue"] as const;
 
 const today = (): string => new Date().toISOString().slice(0, 10);
 
-/** The sales invoices: a filtered list, a new draft, and the editor of the selected invoice (a draft with lines and totals from the backend, confirm, duplicate, print link). */
+/** The sales invoices: a filtered list, the unpaid and the overdue ones, a new draft, and the editor of the selected invoice (a draft with lines and totals from the backend, confirm, duplicate, print link). */
 export function InvoicesPage(): ReactNode {
   const t = useT();
   const client = useClient();
   const money = useMoney();
   const date = useDate();
   // The search and the dates are in the address (`?q=2026&from=2026-01-01`); the sort and the column filters are too, as the API names them (`?sort=-createdAt&filter[status]=draft`).
-  const [{ q, from, to }, setSearch] = useSearchState({ q: "", from: "", to: "" });
+  const [{ q, from, to, view: viewText }, setSearch] = useSearchState({ q: "", from: "", to: "", view: "" });
+  const view = views.find((name) => name === viewText);
+  // The person's own day, for what is overdue (L3).
+  const asOf = localDay();
   const grid = useGridQuery<
     InvoicingSortableProperties["/api/v1/invoices"],
     InvoicingFilterableProperties["/api/v1/invoices"]
@@ -67,19 +79,48 @@ export function InvoicesPage(): ReactNode {
       client.get("/api/v1/invoices", {
         query: {
           limit: 25,
+          asOf,
           ...(cursor === undefined ? {} : { cursor }),
           ...(q.trim() === "" ? {} : { q: q.trim() }),
         },
-        sort: grid.apiSort,
+        // A view of what is owed is read with the oldest due date first, unless the person sorts it.
+        sort: view === undefined || grid.apiSort.length > 0 ? grid.apiSort : ["dueDate"],
         filter: {
-          ...grid.apiFilter,
+          ...viewFilter(grid.apiFilter, view),
           ...(from === "" ? {} : { issuedFrom: from }),
           ...(to === "" ? {} : { issuedTo: to }),
         },
         signal,
       }),
-    [client, q, from, to, grid.key],
+    [client, q, from, to, view, asOf, grid.key],
   );
+  const filtered = q.trim() !== "" || from !== "" || to !== "" || grid.filtered;
+  // How many confirmed invoices have no payment state, and so are in neither view (PRD L4). When none has one, payments are not recorded in this application.
+  const counts = useResource(
+    async (signal) => {
+      if (view === undefined) {
+        return undefined;
+      }
+      const count = async (filter: { readonly status: string } | { readonly paymentState: string }) =>
+        (await client.get("/api/v1/invoices", { query: { limit: 1, includeTotal: true }, filter, signal }))
+          .totalCount ?? 0;
+      const [confirmed, unknown] = await Promise.all([
+        count({ status: "confirmed" }),
+        count({ paymentState: "unknown" }),
+      ]);
+      return { confirmed, unknown };
+    },
+    [client, view],
+  );
+  const counted = view !== undefined && counts.result.state === "done" ? counts.result.value : undefined;
+  const unknown = counted?.unknown ?? 0;
+  const noPayments = unknown > 0 && unknown >= (counted?.confirmed ?? 0);
+  const emptyText =
+    view === undefined
+      ? t(filtered ? "invoicing.empty" : "invoicing.invoices.none")
+      : noPayments
+        ? t("invoicing.views.noPayments")
+        : t(view === "unpaid" ? "invoicing.views.noneUnpaid" : "invoicing.views.noneOverdue");
   const customerName = useCompanyNames(list.items.map((invoice) => invoice.customerCompanyId));
   const sellerName = useCompanyNames(
     sellers.result.state === "done" ? sellers.result.value.items.map((item) => item.companyId) : [],
@@ -91,17 +132,17 @@ export function InvoicesPage(): ReactNode {
   };
   // The seller of an invoice is shown only when the tenant has more than one; with one it says nothing.
   const manySellers = sellers.result.state === "done" && sellers.result.value.items.length > 1;
-  const filtered = q.trim() !== "" || from !== "" || to !== "" || grid.filtered;
   const sellerItems = sellers.result.state === "done" ? sellers.result.value.items : [];
   // A filter that came with the address keeps its column, so it is never applied without its control.
   const sellerColumn = manySellers || grid.filters.sellerId !== undefined;
   // The columns are built once per language and set of sellers: a new cell function would remount its cells. The cells read what was loaded since through a ref.
+  // A view shows other columns than the whole list.
   const latest = useRef({ customerName, sellerLabel, money, setSelected });
   latest.current = { customerName, sellerLabel, money, setSelected };
   const sellerOptions = sellerItems.map((item) => ({ value: item.id, label: sellerLabel(item.id) }));
   // With one seller there is no such column, so its names arriving rebuilds nothing.
   const sellerKey = sellerColumn ? JSON.stringify(sellerOptions) : "";
-  const columns = useMemo<readonly GridColumn<InvoiceResponse>[]>(
+  const allColumns = useMemo<readonly GridColumn<InvoiceResponse>[]>(
     () => [
       {
         id: "documentNumber",
@@ -145,7 +186,13 @@ export function InvoicesPage(): ReactNode {
         header: t("invoicing.field.issueDate"),
         cell: (invoice) => date(invoice.issueDate),
       },
-      { id: "dueDate", header: t("invoicing.field.dueDate"), cell: (invoice) => date(invoice.dueDate) },
+      {
+        id: "dueDate",
+        header: t("invoicing.field.dueDate"),
+        sortable: true,
+        filter: { kind: "range", type: "date" },
+        cell: (invoice) => date(invoice.dueDate),
+      },
       {
         id: "status",
         header: t("invoicing.field.status"),
@@ -168,6 +215,23 @@ export function InvoicesPage(): ReactNode {
         cell: (invoice) => latest.current.money(invoice.grandTotal, invoice.currency),
       },
       {
+        id: "paymentState",
+        header: t("invoicing.field.paymentState"),
+        filter: {
+          kind: "select",
+          options: ["unpaid", "partlyPaid", "paid", "unknown"].map((value) => ({
+            value,
+            label: t(`invoicing.paymentState.${value}`),
+          })),
+        },
+        cell: (invoice) => (invoice.paymentState === null ? "" : paymentStateLabel(t, invoice.paymentState)),
+      },
+      {
+        id: "outstanding",
+        header: t("invoicing.field.outstanding"),
+        cell: (invoice) => latest.current.money(invoice.outstanding, invoice.currency),
+      },
+      {
         id: "createdAt",
         header: t("invoicing.field.createdAt"),
         sortable: true,
@@ -176,6 +240,16 @@ export function InvoicesPage(): ReactNode {
     ],
     // The options are read through their text: the array is new on every render.
     [t, date, sellerColumn, sellerKey],
+  );
+  // The views of what is owed have the columns L4 names, and the number to open the invoice by.
+  const columns = useMemo(
+    () =>
+      view === undefined
+        ? allColumns
+        : ["documentNumber", "dueDate", "customerCompanyId", "grandTotal", "outstanding"].flatMap((id) =>
+            allColumns.filter((column) => column.id === id),
+          ),
+    [allColumns, view],
   );
   const labels = useMemo<DataGridLabels>(
     () => ({
@@ -244,95 +318,130 @@ export function InvoicesPage(): ReactNode {
         </>
       }
     >
-      <Toolbar>
-        <Input
-          aria-label={t("invoicing.invoices.search")}
-          placeholder={t("invoicing.invoices.search")}
-          maxWidth="sm"
-          value={q}
-          onChange={(event) => {
-            setSearch({ q: event.target.value });
-          }}
-        />
-        <Stack gap="xs">
-          <Label htmlFor="invoices-from">{t("invoicing.invoices.issuedFrom")}</Label>
-          <Input
-            id="invoices-from"
-            type="date"
-            maxWidth="xs"
-            value={from}
-            onChange={(event) => {
-              setSearch({ from: event.target.value });
-            }}
+      <Tabs
+        label={t("invoicing.views.label")}
+        value={view ?? "all"}
+        onValueChange={(value) => {
+          setSearch({ view: value === "all" ? "" : value });
+        }}
+        tabs={[
+          { id: "all", label: t("invoicing.views.all") },
+          { id: "unpaid", label: t("invoicing.views.unpaid") },
+          { id: "overdue", label: t("invoicing.views.overdue") },
+        ]}
+      >
+        <Stack>
+          <Toolbar>
+            <Input
+              aria-label={t("invoicing.invoices.search")}
+              placeholder={t("invoicing.invoices.search")}
+              maxWidth="sm"
+              value={q}
+              onChange={(event) => {
+                setSearch({ q: event.target.value });
+              }}
+            />
+            <Stack gap="xs">
+              <Label htmlFor="invoices-from">{t("invoicing.invoices.issuedFrom")}</Label>
+              <Input
+                id="invoices-from"
+                type="date"
+                maxWidth="xs"
+                value={from}
+                onChange={(event) => {
+                  setSearch({ from: event.target.value });
+                }}
+              />
+            </Stack>
+            <Stack gap="xs">
+              <Label htmlFor="invoices-to">{t("invoicing.invoices.issuedTo")}</Label>
+              <Input
+                id="invoices-to"
+                type="date"
+                maxWidth="xs"
+                value={to}
+                onChange={(event) => {
+                  setSearch({ to: event.target.value });
+                }}
+              />
+            </Stack>
+            {filtered ? (
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setSearch({ q: "", from: "", to: "" });
+                  grid.clear();
+                }}
+              >
+                {t("invoicing.filter.clear")}
+              </Button>
+            ) : null}
+          </Toolbar>
+          {list.problem === undefined ? null : <ProblemAlert problem={list.problem} onRetry={list.reload} />}
+          {view !== undefined && counts.result.state === "failed" ? (
+            <ProblemAlert problem={counts.result.problem} onRetry={counts.reload} />
+          ) : null}
+          {unknown === 0 || noPayments ? null : (
+            <Text size="sm" tone="muted">
+              {t("invoicing.views.unknown", { count: unknown })}
+            </Text>
+          )}
+          <DataGrid
+            columns={columns}
+            rows={list.items}
+            getRowId={(invoice) => invoice.id}
+            labels={labels}
+            sort={grid.sort}
+            onSortChange={grid.onSortChange}
+            filters={grid.filters}
+            onFiltersChange={grid.onFiltersChange}
+            selectedId={selected}
+            loading={list.loading}
+            empty={
+              list.problem === undefined ? (
+                <EmptyState
+                  action={
+                    filtered || view !== undefined ? undefined : (
+                      <Allowed permission="Invoicing.Invoices.Create">
+                        <Button
+                          onClick={() => {
+                            setCreating(true);
+                          }}
+                        >
+                          {t("invoicing.invoices.new")}
+                        </Button>
+                      </Allowed>
+                    )
+                  }
+                >
+                  {emptyText}
+                </EmptyState>
+              ) : undefined
+            }
+          />
+          <LoadMore
+            hasMore={list.hasMore}
+            loading={list.loading}
+            onMore={list.more}
+            label={t("invoicing.more")}
+            loadingLabel={t("shell.loading")}
           />
         </Stack>
-        <Stack gap="xs">
-          <Label htmlFor="invoices-to">{t("invoicing.invoices.issuedTo")}</Label>
-          <Input
-            id="invoices-to"
-            type="date"
-            maxWidth="xs"
-            value={to}
-            onChange={(event) => {
-              setSearch({ to: event.target.value });
-            }}
-          />
-        </Stack>
-        {filtered ? (
-          <Button
-            variant="ghost"
-            onClick={() => {
-              setSearch({ q: "", from: "", to: "" });
-              grid.clear();
-            }}
-          >
-            {t("invoicing.filter.clear")}
-          </Button>
-        ) : null}
-      </Toolbar>
-      {list.problem === undefined ? null : <ProblemAlert problem={list.problem} onRetry={list.reload} />}
-      <DataGrid
-        columns={columns}
-        rows={list.items}
-        getRowId={(invoice) => invoice.id}
-        labels={labels}
-        sort={grid.sort}
-        onSortChange={grid.onSortChange}
-        filters={grid.filters}
-        onFiltersChange={grid.onFiltersChange}
-        selectedId={selected}
-        loading={list.loading}
-        empty={
-          list.problem === undefined ? (
-            <EmptyState
-              action={
-                filtered ? undefined : (
-                  <Allowed permission="Invoicing.Invoices.Create">
-                    <Button
-                      onClick={() => {
-                        setCreating(true);
-                      }}
-                    >
-                      {t("invoicing.invoices.new")}
-                    </Button>
-                  </Allowed>
-                )
-              }
-            >
-              {t(filtered ? "invoicing.empty" : "invoicing.invoices.none")}
-            </EmptyState>
-          ) : undefined
-        }
-      />
-      <LoadMore
-        hasMore={list.hasMore}
-        loading={list.loading}
-        onMore={list.more}
-        label={t("invoicing.more")}
-        loadingLabel={t("shell.loading")}
-      />
+      </Tabs>
     </Page>
   );
+}
+
+// A view of what is owed is of confirmed invoices by definition: a filter of the state or the payment left in the address does not apply to it.
+function viewFilter<F extends Readonly<Partial<Record<"status" | "paymentState", unknown>>>>(
+  filter: F,
+  view: (typeof views)[number] | undefined,
+) {
+  if (view === undefined) {
+    return filter;
+  }
+  const rest = Object.entries(filter).filter(([name]) => name !== "status" && name !== "paymentState");
+  return { ...(Object.fromEntries(rest) as Partial<F>), [view]: "true" };
 }
 
 function NewInvoice(props: {

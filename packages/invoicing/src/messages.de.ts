@@ -167,6 +167,63 @@ const messages: Readonly<Record<string, string>> = {
   "invoicing.stale.detail":
     "Ihre Änderung wurde nicht gespeichert, weil sich der Datensatz geändert hat, nachdem Sie ihn geöffnet haben.",
   "invoicing.stale.reload": "Aktuelle Version laden",
+  "invoicing.field.discount": "Rabatt (%)",
+  "invoicing.field.documentDiscount": "Rabatt auf die ganze Rechnung (%)",
+  "invoicing.field.subtotal": "Zwischensumme",
+  "invoicing.field.outstanding": "Offen",
+  "invoicing.field.amountDue": "Fälliger Betrag",
+  "invoicing.field.nextDueDate": "Nächste Fälligkeit",
+  "invoicing.field.creditedTotal": "Gutgeschrieben",
+  "invoicing.field.amount": "Betrag",
+  "invoicing.field.creditLimit": "Kreditlimit",
+  "invoicing.field.creditCurrency": "Währung des Kreditlimits",
+  "invoicing.totals.discountRow": "Rabatt {percent} % bei MwSt. {rate} %",
+  "invoicing.paymentState.unknown": "Unbekannt",
+  "invoicing.views.label": "Welche Rechnungen",
+  "invoicing.views.all": "Alle",
+  "invoicing.views.unpaid": "Unbezahlt",
+  "invoicing.views.overdue": "Überfällig",
+  "invoicing.views.noneUnpaid": "Nichts ist unbezahlt.",
+  "invoicing.views.noneOverdue": "Nichts ist überfällig.",
+  "invoicing.views.unknown":
+    "{count, plural, one {# bestätigte Rechnung hat keinen Zahlungsstatus und steht nicht in dieser Liste.} other {# bestätigte Rechnungen haben keinen Zahlungsstatus und stehen nicht in dieser Liste.}}",
+  "invoicing.views.noPayments":
+    "Zahlungen werden in dieser Anwendung nicht erfasst, daher ist nicht bekannt, welche Rechnungen unbezahlt oder überfällig sind.",
+  "invoicing.source.createdFrom": "Erstellt aus {label} ({module}, {type})",
+  "invoicing.lines.agreedPrice": "Vereinbarter Preis",
+  "invoicing.lines.agreedHint": "In der Quelle vereinbart; ein anderer Preis hebt die Vereinbarung auf",
+  "invoicing.lines.removeAgreed.title": "Zeile mit vereinbartem Preis entfernen?",
+  "invoicing.lines.removeAgreed.detail":
+    "Ihr Preis wurde in der Quelle der Rechnung vereinbart. Eine entfernte Zeile kann nicht mit dieser Vereinbarung wiederhergestellt werden.",
+  "invoicing.help.currencyAgreed":
+    "Eine Zeile hat einen vereinbarten Preis, daher kann die Währung nicht geändert werden",
+  "invoicing.help.dueFromInstalments": "Die letzte Rate bestimmt das Fälligkeitsdatum",
+  "invoicing.help.customerTerm": "In Tagen; leer übernimmt den Wert des Verkäufers",
+  "invoicing.help.creditLimit": "Nur eine Warnung: Rechnungen können weiterhin erstellt und bestätigt werden",
+  "invoicing.terms.long":
+    "Ein Zahlungsziel von mehr als 60 Tagen zwischen Unternehmen braucht eine ausdrückliche Vereinbarung, die nicht grob nachteilig ist.",
+  "invoicing.instalments.title": "Raten",
+  "invoicing.instalments.none": "Keine Raten: Der ganze Betrag ist am Fälligkeitsdatum fällig.",
+  "invoicing.instalments.date": "Fälligkeit der Rate {number}",
+  "invoicing.instalments.amount": "Betrag der Rate {number}",
+  "invoicing.instalments.remove": "Rate {number} entfernen",
+  "invoicing.instalments.removeAll": "Alle Raten entfernen",
+  "invoicing.instalments.add": "Rate hinzufügen",
+  "invoicing.instalments.save": "Raten speichern",
+  "invoicing.instalments.parts": "Anzahl der Monatsbeträge",
+  "invoicing.instalments.firstDate": "Erste Fälligkeit",
+  "invoicing.instalments.split": "Gesamtbetrag aufteilen",
+  "invoicing.instalments.splitRefused":
+    "So lässt sich der Betrag nicht aufteilen: Wählen Sie 2 bis 60 Beträge und eine erste Fälligkeit.",
+  "invoicing.instalments.missing": "Noch zum Gesamtbetrag fehlend: {amount}",
+  "invoicing.instalments.over": "Über dem Gesamtbetrag um {amount}",
+  "invoicing.instalments.complete": "Die Raten ergeben zusammen den Gesamtbetrag.",
+  "invoicing.instalments.atLeastTwo": "Es gibt mindestens zwei Raten oder keine.",
+  "invoicing.credit.exceeded": "Mit dieser Rechnung überschreitet der Kunde das Kreditlimit",
+  "invoicing.credit.detail": "Limit {limit}, bisher unbezahlt {open}.",
+  "invoicing.credit.unknown": "Nicht enthalten, weil kein Zahlungsstatus bekannt ist: {amount}.",
+  "invoicing.credit.otherCurrencies":
+    "Der Kunde hat auch Rechnungen in anderen Währungen, die nicht mitgezählt werden.",
 };
 
 export default messages;

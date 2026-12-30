@@ -1,6 +1,6 @@
 # @eolent/invoicing
 
-The screens of the Invoicing module: sellers with their number series and bank accounts, tax rates, units, products, customer groups, price lists, the invoicing settings of a customer and the sales invoices. It is a frontend module for the Eolent shell: routes, menu entries, the permissions of the backend manifest, and texts in English and Czech.
+The screens of the Invoicing module: sellers with their number series and bank accounts, tax rates, units, products, customer groups, price lists, the invoicing settings of a customer (with payment term and credit limit) and the sales invoices, with discounts, instalments and the unpaid and overdue views. It is a frontend module for the Eolent shell: routes, menu entries, the permissions of the backend manifest, and texts in English and Czech.
 
 An add-on module of [Eolent](https://github.com/eolent/eolent), the open-source modular framework for multi-tenant business applications (hub ADR 0013). It is released from its own repository, together with the .NET module of the same name ([eolent-invoicing-dotnet](https://github.com/eolent/eolent-invoicing-dotnet)) and with the same version. It is built on the kit (`@eolent/api-client`, `@eolent/core`, `@eolent/shell`, `@eolent/ui`), which it takes as peer dependencies at the same minor version: `0.2.x` of this package works with a `0.2` kit and a `0.2` backend.
 
@@ -26,6 +26,18 @@ registry.register(invoicingModule());
 catalog.register("invoicing", { ...invoicingMessages, ...invoicingLanguages });
 // <InvoicingClientProvider client={invoicingClient}> around the shell
 ```
+
+## The invoice screens
+
+The rules are those of the hub's PRD (`docs/prd/invoicing.md`); the screens show what the backend computes.
+
+- **The list** (`/invoices`) shows the due date, the payment state and what is outstanding, filters by payment state and due date, and sorts by the due date. Its views **Unpaid** and **Overdue** send the person's own local day as `asOf`, say how many confirmed invoices have no payment state, and, when none has one, say that payments are not recorded in the application instead of "nothing is overdue".
+- **A draft** takes a discount per line and one on the whole invoice; the totals show the backend's subtotal and discounts. Its **instalments** are edited and saved as a whole (2 to 60 dates and amounts, an empty list removes them), with what is still missing to the total and a split into monthly amounts. A **warning** (never a block) says when the customer would be above the credit limit.
+- A draft **created from another module** says where it came from. A line with a price agreed there is marked; its currency cannot be changed, and removing the line asks first.
+- **A confirmed invoice** shows its instalments, what is outstanding, due and credited, and the next due date.
+- **Customer settings** include the payment term and the credit limit with its currency.
+
+The two places where a screen does arithmetic on money are the hint of what is missing to the total and the split into instalments; both work in whole hundredths (`bigint`), never in floating point.
 
 ## How it appears in an application
 
@@ -69,7 +81,7 @@ The kit's ERP sample (`apps/erp-sample` in [eolent-react](https://github.com/eol
 - `invoicingLanguages` (value): The other languages of the Invoicing screens, one lazy file each (German, Spanish, French, Italian, Brazilian Portuguese, Polish, Dutch, Slovak, Japanese, Simplified Chinese; machine drafts, unreviewed): register with `catalog.register("invoicing", { ...invoicingMessages, ...invoicingLanguages })` and the catalog loads a language when the person chooses it. Needs `@eolent/shell` 0.2.0-alpha.16 or later.
 - `invoicingMessages` (value): The texts of the Invoicing screens, by culture; every key starts with `invoicing.` (register them with `createMessageCatalog().register("invoicing", { ...invoicingMessages, ...invoicingLanguages })`).
 - `invoicingModule` (function): The frontend module of Invoicing: a route and a menu entry per screen, with the permissions of the backend manifest (`Invoicing.*`). Register it with `registry.register(invoicingModule())`, give the shell an `InvoicingClientProvider`, and register `invoicingMessages` in the message catalog.
-- `CustomerSettingsPage` (function): The invoicing settings of a customer: the customer group that picks its price list, and the e-mail the invoices go to. A customer is a Parties company chosen from the list.
+- `CustomerSettingsPage` (function): The invoicing settings of a customer: the customer group that picks its price list, the e-mail the invoices go to, the payment term and the credit limit (a warning, never a refusal). A customer is a Parties company chosen from the list.
 - `SellersPage` (function): The selling organisations of the tenant: the list, a new seller (a Parties company with the defaults of its invoices), and for the selected one its defaults, bank accounts and number series.
 - `numberExample` (function): An example of a document number, to show what a format makes: `{yyyy}` is the year of the example date and `{counter:0000}` is the counter written with at least that many digits. It is only an illustration for the person who types the format; the backend takes the real number when an invoice is confirmed.
 - `CustomerGroupResponse` (type): A customer group as the API shows it.
