@@ -4,6 +4,11 @@
 
 Needs the backend `Eolent.Invoicing` with the same rules (discounts, instalments, customer terms, unpaid and overdue lists, sources).
 
+### Changed
+
+- A confirmed invoice or credit note shows what it kept when it was issued (the backend's `snapshot`): the customer's name in the record and the lists, the seller's name in the invoice list and the corrected invoice's number of a credit note. A draft, and a document that kept no such value, shows what the records say now. A confirmed document completed later says so (new message key `invoicing.document.completedLater`). A confirmed invoice no longer reads the tax rates and the products.
+- The API types are those of the backend that keeps issued documents, which also has operations for stored PDFs and e-mail sending; the screens do not use them yet.
+
 ### Added
 
 - The invoice list shows the due date, payment state and outstanding amount, filters by payment state and due date, sorts by the due date, and has **Unpaid** and **Overdue** views as of the person's own day.

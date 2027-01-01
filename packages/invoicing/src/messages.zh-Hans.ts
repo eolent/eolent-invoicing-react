@@ -225,6 +225,7 @@ const messages: Readonly<Record<string, string>> = {
   "invoicing.creditNote.ofInvoice": "此发票的红字发票",
   "invoicing.creditNote.more": "仅显示最新的红字发票（{count} 张）。红字发票列表中包含全部。",
   "invoicing.field.correctedInvoice": "被更正的发票",
+  "invoicing.document.completedLater": "部分信息是在本单据开具之后补充的",
   "invoicing.field.reason": "原因",
   "invoicing.creditNote.mode": "红冲内容",
   "invoicing.creditNote.modeAll": "剩余全部",

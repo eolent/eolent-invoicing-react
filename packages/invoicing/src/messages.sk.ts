@@ -232,6 +232,7 @@ const messages: Readonly<Record<string, string>> = {
   "invoicing.creditNote.more":
     "Zobrazené sú len najnovšie dobropisy ({count}). Všetky sú v zozname dobropisov.",
   "invoicing.field.correctedInvoice": "Opravovaná faktúra",
+  "invoicing.document.completedLater": "Niektoré údaje boli doplnené až po vystavení tohto dokladu",
   "invoicing.field.reason": "Dôvod",
   "invoicing.creditNote.mode": "Čo sa dobropisuje",
   "invoicing.creditNote.modeAll": "Všetko, čo zostáva",

@@ -240,6 +240,8 @@ const messages: Readonly<Record<string, string>> = {
   "invoicing.creditNote.more":
     "Seuls les avoirs les plus récents sont affichés ({count}). La liste des avoirs les contient tous.",
   "invoicing.field.correctedInvoice": "Facture corrigée",
+  "invoicing.document.completedLater":
+    "Certaines informations ont été complétées après l’émission de ce document",
   "invoicing.field.reason": "Motif",
   "invoicing.creditNote.mode": "Ce qui est crédité",
   "invoicing.creditNote.modeAll": "Tout ce qui reste",

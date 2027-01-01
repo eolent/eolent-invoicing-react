@@ -241,6 +241,7 @@ const messages: Readonly<Record<string, string>> = {
   "invoicing.creditNote.more":
     "Nur die neuesten Gutschriften werden angezeigt ({count}). Alle stehen in der Liste der Gutschriften.",
   "invoicing.field.correctedInvoice": "Berichtigte Rechnung",
+  "invoicing.document.completedLater": "Einige Angaben wurden nach der Ausstellung dieses Belegs ergänzt",
   "invoicing.field.reason": "Grund",
   "invoicing.creditNote.mode": "Was gutgeschrieben wird",
   "invoicing.creditNote.modeAll": "Alles, was verbleibt",

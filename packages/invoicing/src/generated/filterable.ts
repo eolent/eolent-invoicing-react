@@ -3,6 +3,7 @@
 export interface FilterableProperties {
   "/api/v1/companies": "status";
   "/api/v1/credit-notes": "correctedInvoiceId" | "sellerId" | "customerCompanyId" | "status" | "issuedFrom" | "issuedTo" | "taxPointFrom" | "taxPointTo";
+  "/api/v1/invoice-sends": "recipient";
   "/api/v1/invoices": "sellerId" | "customerCompanyId" | "status" | "issuedFrom" | "issuedTo" | "paymentState" | "dueDate" | "unpaid" | "overdue";
   "/api/v1/memberships": "companyId" | "personId" | "relationshipNameId" | "asOf";
   "/api/v1/people": "status";

@@ -241,6 +241,7 @@ const messages: Readonly<Record<string, string>> = {
   "invoicing.creditNote.more":
     "Alleen de nieuwste creditnota's worden getoond ({count}). In de lijst met creditnota's staan ze allemaal.",
   "invoicing.field.correctedInvoice": "Gecorrigeerde factuur",
+  "invoicing.document.completedLater": "Sommige gegevens zijn aangevuld nadat dit document is uitgegeven",
   "invoicing.field.reason": "Reden",
   "invoicing.creditNote.mode": "Wat wordt gecrediteerd",
   "invoicing.creditNote.modeAll": "Alles wat overblijft",

@@ -240,6 +240,7 @@ const messages: Readonly<Record<string, string>> = {
   "invoicing.creditNote.more":
     "Solo se muestran las facturas rectificativas más recientes ({count}). Todas están en la lista de facturas rectificativas.",
   "invoicing.field.correctedInvoice": "Factura rectificada",
+  "invoicing.document.completedLater": "Algunos datos se completaron después de emitir este documento",
   "invoicing.field.reason": "Motivo",
   "invoicing.creditNote.mode": "Qué se abona",
   "invoicing.creditNote.modeAll": "Todo lo que queda",
