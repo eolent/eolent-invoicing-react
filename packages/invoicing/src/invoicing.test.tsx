@@ -14,6 +14,7 @@ import {
   InvoicesPage,
   InvoicingClientProvider,
   PriceListsPage,
+  ProductsPage,
   SellersPage,
   TaxRatesPage,
   invoicingMessages,
@@ -23,6 +24,7 @@ import {
 import { addMonths, localDay } from "./dates.ts";
 import { fromCents, splitAmount, toCents } from "./amounts.ts";
 import { useNumber } from "./money.ts";
+import { usePriceImport, useProductImport } from "./import.ts";
 
 afterEach(cleanup);
 
@@ -2430,5 +2432,64 @@ describe("the invoice search of the palette", () => {
     ]);
     expect(calls[0]?.options?.query).toEqual({ limit: 5, q: "2026" });
     expect(invoices?.permission).toBe("Invoicing.Invoices.Read");
+  });
+});
+
+describe("Import from Excel", () => {
+  const imports = [...admin, "Invoicing.Products.Import"];
+
+  it("is offered on the products page to who may import and manage the catalog, and to nobody else", async () => {
+    const { client } = fakeClient({
+      "GET /api/v1/products": () => ({ items: [] }),
+      "GET /api/v1/units": () => ({ items: [] }),
+    });
+    const show = (permissions: readonly string[]): void => {
+      render(
+        <Wrapper client={client} permissions={permissions}>
+          <ProductsPage />
+        </Wrapper>,
+      );
+    };
+    show(imports);
+    expect(await screen.findByRole("button", { name: "Import from Excel" })).toBeTruthy();
+    cleanup();
+    show(admin);
+    await screen.findByRole("heading", { name: "Products" });
+    expect(screen.queryByRole("button", { name: "Import from Excel" })).toBeNull();
+  });
+
+  it("sends the rows to the import, and the prices into the list they were chosen in", async () => {
+    const answer = { dryRun: false, created: 1, skipped: 0, errors: [] };
+    const { client, calls } = fakeClient({
+      "POST /api/v1/products/actions/import": () => answer,
+      "POST /api/v1/prices/actions/import": () => answer,
+    });
+    const wrapper = ({ children }: { readonly children: ReactNode }): ReactNode => (
+      <Wrapper client={client} permissions={imports}>
+        {children}
+      </Wrapper>
+    );
+    const signal = new AbortController().signal;
+    const products = renderHook(useProductImport, { wrapper });
+    await products.result.current.run([{ name: "A", unit: "Hour" }], { dryRun: true, signal });
+    expect(calls.at(-1)?.options).toEqual({
+      body: { dryRun: true, rows: [{ name: "A", unit: "Hour" }] },
+      signal,
+    });
+    const prices = renderHook(() => usePriceImport("l1"), { wrapper });
+    await prices.result.current.run([{ product: "A", unitPrice: 2 }], {
+      dryRun: false,
+      idempotencyKey: "k1",
+      signal,
+    });
+    expect(calls.at(-1)).toEqual({
+      method: "POST",
+      path: "/api/v1/prices/actions/import",
+      options: {
+        body: { dryRun: false, rows: [{ product: "A", unitPrice: 2, priceListId: "l1" }] },
+        headers: { "Idempotency-Key": "k1" },
+        signal,
+      },
+    });
   });
 });

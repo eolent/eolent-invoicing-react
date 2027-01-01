@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import { ifMatch } from "@eolent/api-client";
 import { Allowed } from "@eolent/core/react";
-import { useAsk, ProblemAlert, useCulture, useIsoSuggestions, useT } from "@eolent/shell";
+import { ListImport, useAsk, ProblemAlert, useCulture, useIsoSuggestions, useT } from "@eolent/shell";
 import { useChange, useResource } from "@eolent/shell/data";
 import { Fields, createBody, numberOrNull } from "@eolent/shell/forms";
 import type { Values } from "@eolent/shell/forms";
@@ -22,6 +22,7 @@ import {
 import { CatalogScreen } from "./catalog.tsx";
 import type { CatalogConfig } from "./catalog.tsx";
 import { useClient } from "./client.tsx";
+import { usePriceImport, useProductImport } from "./import.ts";
 import {
   asGroupBody,
   asPriceBody,
@@ -190,6 +191,7 @@ function useUnitOptions(): readonly { readonly value: string; readonly label: st
 export function ProductsPage(): ReactNode {
   const client = useClient();
   const units = useUnitOptions();
+  const importRows = useProductImport();
   const names = ["name", "sku", "unitId"] as const;
   const config: CatalogConfig<ProductResponse> = {
     title: "invoicing.products.title",
@@ -211,6 +213,7 @@ export function ProductsPage(): ReactNode {
     blank: {},
     valuesOf: (product) => ({ name: product.name, sku: product.sku ?? "", unitId: product.unitId }),
     fieldNames: names,
+    importRows,
     load: (_cursor, signal) => client.get("/api/v1/products", withDeactivated(signal)),
     create: (values, key) =>
       client.post("/api/v1/products", {
@@ -317,6 +320,7 @@ function Prices(props: { readonly list: PriceListResponse }): ReactNode {
       : []),
   ];
   const money = new Intl.NumberFormat(culture, { minimumFractionDigits: 2 });
+  const importRows = usePriceImport(props.list.id);
   return (
     <Section title={t("invoicing.prices.title", { name: props.list.name })} gap="xl">
       {asking}
@@ -385,6 +389,14 @@ function Prices(props: { readonly list: PriceListResponse }): ReactNode {
           </TableBody>
         </Table>
       ) : null}
+      {/* The dialog shows itself only to who may import prices and manage the catalog. */}
+      <Stack direction="horizontal" gap="sm">
+        <ListImport
+          title={t("invoicing.prices.title", { name: props.list.name })}
+          description={importRows}
+          onImported={prices.reload}
+        />
+      </Stack>
       <Allowed permission={manage}>
         <form
           noValidate

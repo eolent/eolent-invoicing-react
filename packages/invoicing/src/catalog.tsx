@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Allowed, usePermission } from "@eolent/core/react";
-import { useAsk, ProblemAlert, useT, useCreateRequest } from "@eolent/shell";
+import { ListImport, useAsk, ProblemAlert, useT, useCreateRequest } from "@eolent/shell";
+import type { ImportDescription } from "@eolent/shell";
 import { useChange, useList } from "@eolent/shell/data";
 import { Fields, FormActions, StaleNotice, patchBody } from "@eolent/shell/forms";
 import type { FieldSpec, Values } from "@eolent/shell/forms";
@@ -57,6 +58,8 @@ export interface CatalogConfig<T extends CatalogItem> {
   readonly setActive: (item: T, active: boolean) => Promise<T>;
   /** The names of the form fields that a change may send. */
   readonly fieldNames: readonly string[];
+  /** _Import from Excel_, for an entity that the backend imports. */
+  readonly importRows?: ImportDescription;
 }
 
 /** A catalog list with its create and change dialogs, deactivate and reactivate: the same screen for every master-data entity of Invoicing. */
@@ -82,15 +85,20 @@ export function CatalogScreen<T extends CatalogItem>(props: {
     <Page
       title={t(config.title)}
       actions={
-        <Allowed permission={config.managePermission}>
-          <Button
-            onClick={() => {
-              setEditing("new");
-            }}
-          >
-            {t(config.newLabel)}
-          </Button>
-        </Allowed>
+        <>
+          {config.importRows === undefined ? null : (
+            <ListImport title={t(config.title)} description={config.importRows} onImported={list.reload} />
+          )}
+          <Allowed permission={config.managePermission}>
+            <Button
+              onClick={() => {
+                setEditing("new");
+              }}
+            >
+              {t(config.newLabel)}
+            </Button>
+          </Allowed>
+        </>
       }
       detail={
         <>
