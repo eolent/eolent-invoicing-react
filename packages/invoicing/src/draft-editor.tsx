@@ -131,18 +131,18 @@ export function DraftEditor(props: EditorProps): ReactNode {
   const [edits, setEdits] = useState<Values>({});
   const [reverse, setReverse] = useState<boolean | undefined>(undefined);
   const [paidNow, setPaidNow] = useState<boolean | undefined>(undefined);
-  // The version our own save made: the lines start again from the invoice of that version once it is read.
-  const [savedVersion, setSavedVersion] = useState<string | undefined>(undefined);
-  const [generation, setGeneration] = useState("");
+  // The invoice our own save was made from: the lines start again from the next one that is read.
+  const [savedFrom, setSavedFrom] = useState<InvoiceResponse | undefined>(undefined);
+  const [generation, setGeneration] = useState(0);
   const change = useChange();
-  if (savedVersion !== undefined && invoice.version === savedVersion) {
-    setSavedVersion(undefined);
-    setGeneration(savedVersion);
+  if (savedFrom !== undefined && invoice !== savedFrom) {
+    setSavedFrom(undefined);
+    setGeneration(generation + 1);
   }
   return (
     <DraftForm
       // Lines changed elsewhere start the form of the lines again; what else changes the invoice (its instalments) keeps what is typed.
-      key={`${generation}|${JSON.stringify(invoice.lines)}`}
+      key={`${String(generation)}|${JSON.stringify(invoice.lines)}`}
       {...props}
       ratesLoading={rates.result.state === "loading"}
       rates={
@@ -165,12 +165,12 @@ export function DraftEditor(props: EditorProps): ReactNode {
       setReverse={setReverse}
       paidNow={paidNow === invoice.paidAtConfirmation ? undefined : paidNow}
       setPaidNow={setPaidNow}
-      saving={savedVersion !== undefined}
-      onDone={(version) => {
+      saving={savedFrom !== undefined}
+      onDone={() => {
         setEdits({});
         setReverse(undefined);
         setPaidNow(undefined);
-        setSavedVersion(version);
+        setSavedFrom(invoice);
         props.onSaved();
       }}
     />
@@ -190,7 +190,7 @@ function DraftForm(
     readonly paidNow: boolean | undefined;
     readonly setPaidNow: (value: boolean) => void;
     readonly saving: boolean;
-    readonly onDone: (version: string) => void;
+    readonly onDone: () => void;
   },
 ): ReactNode {
   const t = useT();
@@ -489,7 +489,7 @@ function DraftForm(
       )
       .then((saved) => {
         if (saved !== undefined) {
-          props.onDone(saved.version);
+          props.onDone();
         }
       });
   };
