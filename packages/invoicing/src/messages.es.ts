@@ -32,13 +32,8 @@ const messages: Readonly<Record<string, string>> = {
   "invoicing.field.quantity": "Cantidad",
   "invoicing.field.taxRate": "Tipo de IVA",
   "invoicing.lines.title": "Líneas",
-  "invoicing.lines.add": "Añadir una línea",
   "invoicing.lines.remove": "Quitar",
   "invoicing.search.invoices": "Facturas",
-  "invoicing.lines.removed": "Línea quitada",
-  "invoicing.lines.undo": "Deshacer",
-  "invoicing.lines.restored": "Línea restaurada",
-  "invoicing.lines.edit": "Editar línea",
   "invoicing.lines.priceFromList":
     "Se aplica el precio de la lista de precios del cliente; el precio que escriba se sustituye por él",
   "invoicing.lines.noPrice":
@@ -48,6 +43,7 @@ const messages: Readonly<Record<string, string>> = {
   "invoicing.actions.confirm": "Confirmar y tomar el número",
   "invoicing.actions.delete": "Eliminar el borrador",
   "invoicing.actions.confirmHint": "Añada al menos una línea para confirmar.",
+  "invoicing.actions.saveFirst": "Guarde los cambios antes de confirmar.",
   "invoicing.lines.noProducts":
     "Aún no hay productos. Añádalos en Catálogo, Productos, o escriba una descripción para la línea.",
   "invoicing.toast.confirmed": "Factura confirmada",
@@ -173,6 +169,7 @@ const messages: Readonly<Record<string, string>> = {
     "No se guardó su cambio porque el registro cambió después de que usted lo abriera.",
   "invoicing.stale.reload": "Cargar la versión actual",
   "invoicing.field.discount": "Descuento (%)",
+  "invoicing.field.discountAmount": "Importe del descuento",
   "invoicing.field.documentDiscount": "Descuento sobre toda la factura (%)",
   "invoicing.field.subtotal": "Subtotal",
   "invoicing.field.outstanding": "Pendiente",

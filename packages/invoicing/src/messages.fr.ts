@@ -32,13 +32,8 @@ const messages: Readonly<Record<string, string>> = {
   "invoicing.field.quantity": "Quantité",
   "invoicing.field.taxRate": "Taux de TVA",
   "invoicing.lines.title": "Lignes",
-  "invoicing.lines.add": "Ajouter une ligne",
   "invoicing.lines.remove": "Retirer",
   "invoicing.search.invoices": "Factures",
-  "invoicing.lines.removed": "Ligne retirée",
-  "invoicing.lines.undo": "Annuler l’action",
-  "invoicing.lines.restored": "Ligne rétablie",
-  "invoicing.lines.edit": "Modifier la ligne",
   "invoicing.lines.priceFromList":
     "Le prix de la liste de prix du client s’applique ; un prix saisi est remplacé par celui-ci",
   "invoicing.lines.noPrice":
@@ -48,6 +43,7 @@ const messages: Readonly<Record<string, string>> = {
   "invoicing.actions.confirm": "Confirmer et prendre le numéro",
   "invoicing.actions.delete": "Supprimer le brouillon",
   "invoicing.actions.confirmHint": "Ajoutez au moins une ligne pour confirmer.",
+  "invoicing.actions.saveFirst": "Enregistrez les modifications avant de confirmer.",
   "invoicing.lines.noProducts":
     "Aucun produit pour le moment. Ajoutez-en sous Catalogue, Produits, ou saisissez une description pour la ligne.",
   "invoicing.toast.confirmed": "Facture confirmée",
@@ -173,6 +169,7 @@ const messages: Readonly<Record<string, string>> = {
     "Votre modification n’a pas été enregistrée, car l’enregistrement a changé après son ouverture.",
   "invoicing.stale.reload": "Charger la version actuelle",
   "invoicing.field.discount": "Remise (%)",
+  "invoicing.field.discountAmount": "Montant de la remise",
   "invoicing.field.documentDiscount": "Remise sur toute la facture (%)",
   "invoicing.field.subtotal": "Sous-total",
   "invoicing.field.outstanding": "Restant dû",

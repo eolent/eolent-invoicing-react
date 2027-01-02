@@ -32,13 +32,8 @@ const messages: Readonly<Record<string, string>> = {
   "invoicing.field.quantity": "Menge",
   "invoicing.field.taxRate": "MwSt.-Satz",
   "invoicing.lines.title": "Positionen",
-  "invoicing.lines.add": "Position hinzufügen",
   "invoicing.lines.remove": "Entfernen",
   "invoicing.search.invoices": "Rechnungen",
-  "invoicing.lines.removed": "Position entfernt",
-  "invoicing.lines.undo": "Rückgängig machen",
-  "invoicing.lines.restored": "Position wiederhergestellt",
-  "invoicing.lines.edit": "Position bearbeiten",
   "invoicing.lines.priceFromList":
     "Es gilt der Preis aus der Preisliste des Kunden; ein eingegebener Preis wird durch ihn ersetzt",
   "invoicing.lines.noPrice":
@@ -48,6 +43,7 @@ const messages: Readonly<Record<string, string>> = {
   "invoicing.actions.confirm": "Bestätigen und Nummer vergeben",
   "invoicing.actions.delete": "Entwurf löschen",
   "invoicing.actions.confirmHint": "Fügen Sie mindestens eine Position hinzu, um zu bestätigen.",
+  "invoicing.actions.saveFirst": "Speichern Sie die Änderungen vor dem Bestätigen.",
   "invoicing.lines.noProducts":
     "Noch keine Produkte. Fügen Sie sie unter Katalog, Produkte hinzu, oder geben Sie eine Beschreibung für die Position ein.",
   "invoicing.toast.confirmed": "Rechnung bestätigt",
@@ -174,6 +170,7 @@ const messages: Readonly<Record<string, string>> = {
     "Ihre Änderung wurde nicht gespeichert, weil sich der Datensatz geändert hat, nachdem Sie ihn geöffnet haben.",
   "invoicing.stale.reload": "Aktuelle Version laden",
   "invoicing.field.discount": "Rabatt (%)",
+  "invoicing.field.discountAmount": "Rabattbetrag",
   "invoicing.field.documentDiscount": "Rabatt auf die ganze Rechnung (%)",
   "invoicing.field.subtotal": "Zwischensumme",
   "invoicing.field.outstanding": "Offen",

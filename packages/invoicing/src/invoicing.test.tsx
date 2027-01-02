@@ -39,16 +39,6 @@ beforeAll(() => {
 });
 
 /** The first of several matches (a heading and its submit button share a name). */
-/** The last of several matches (the submit button of a form comes after its heading). */
-function last(elements: readonly HTMLElement[]): HTMLElement {
-  const found = elements.at(-1);
-  if (found === undefined) {
-    throw new Error("nothing found");
-  }
-  return found;
-}
-
-/** The first of several matches (a heading and its submit button share a name). */
 function first(elements: readonly HTMLElement[]): HTMLElement {
   const found = elements[0];
   if (found === undefined) {
@@ -981,44 +971,230 @@ describe("the invoices screen", () => {
     expect(screen.getAllByRole("button", { name: "New invoice" })).toHaveLength(1);
   });
 
-  it("shows the totals that the backend computes for a draft and reads them again after a line is removed, adding nothing itself", async () => {
-    let current: Record<string, unknown> = draft;
-    let totals: Record<string, unknown> = preview;
-    const { client, calls } = fakeClient({
+  const reader = all.filter((permission) => permission !== "Invoicing.Invoices.Update");
+
+  const typed = {
+    subtotal: 300,
+    totalLines: 300,
+    grandTotal: 363,
+    totalLinesAccounting: 300,
+    grandTotalAccounting: 363,
+    vatRows: [{ ...preview.vatRows[0], base: 300, vat: 63, total: 363, discount: 0 }],
+    lines: [{ unitPrice: 100, taxRatePercent: 21, lineTotal: 300, discountAmount: 0 }],
+  };
+
+  const type = (label: string, value: string): void => {
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  };
+  const input = (label: string): HTMLInputElement => screen.getByLabelText<HTMLInputElement>(label);
+  const posts = (calls: readonly Call[]): Call[] =>
+    calls.filter((call) => call.path === "/api/v1/invoices/actions/preview");
+  const saveButton = (): HTMLButtonElement => screen.getByRole<HTMLButtonElement>("button", { name: "Save" });
+
+  it("shows the saved totals under the lines, and of typed input those of the server's preview, marked while they are out of date", async () => {
+    const calls = await open({
+      ...base(() => draft),
+      "POST /api/v1/invoices/actions/preview": () => typed,
+    });
+    await waitFor(() => {
+      expect(document.body.textContent).toContain("242.00");
+    });
+    expect(posts(calls)).toHaveLength(0);
+    type("Quantity, line 1", "2");
+    type("Quantity, line 1", "3");
+    expect(screen.getByText("The amounts are being updated…")).toBeTruthy();
+    await waitFor(() => {
+      expect(document.body.textContent).toContain("363.00");
+    });
+    expect(screen.queryByText("The amounts are being updated…")).toBeNull();
+    // One request for what was typed in a burst, with the id of the draft and numbers where numbers go.
+    expect(posts(calls)).toHaveLength(1);
+    expect(posts(calls)[0]?.options).toMatchObject({
+      body: {
+        id: "i1",
+        sellerId: "s1",
+        customerCompanyId: "c1",
+        discountPercent: null,
+        lines: [{ id: "l1", quantity: 3, unitPrice: 100, lineTotal: null, discountPercent: null }],
+      },
+    });
+  });
+
+  it("cancels the older preview when more is typed", async () => {
+    const signals: AbortSignal[] = [];
+    await open({
+      ...base(() => draft),
+      "POST /api/v1/invoices/actions/preview": (options) => {
+        signals.push((options as { signal: AbortSignal }).signal);
+        return new Promise(() => undefined);
+      },
+    });
+    type("Quantity, line 1", "3");
+    await waitFor(() => {
+      expect(signals).toHaveLength(1);
+    });
+    type("Quantity, line 1", "4");
+    expect(signals[0]?.aborted).toBe(true);
+    await waitFor(() => {
+      expect(signals).toHaveLength(2);
+    });
+  });
+
+  it("saves the header and the whole set of lines in one request with the version, and starts again from what was saved", async () => {
+    const second = { ...line, id: "l2", position: 2, narration: "Fee", unitPrice: null, lineTotal: 50 };
+    const third = { ...line, id: "l3", position: 3, narration: "Gone" };
+    let current: Record<string, unknown> = { ...draft, lines: [line, second, third] };
+    const calls = await open({
       ...base(() => current),
-      "GET /api/v1/invoices/{invoiceId}/preview": () => totals,
-      "DELETE /api/v1/invoices/{invoiceId}/lines/{lineId}": () => {
-        current = { ...draft, lines: [], version: "v2" };
-        totals = { ...preview, totalLines: 0, grandTotal: 0, vatRows: [] };
+      "POST /api/v1/invoices/actions/preview": () => typed,
+      "PATCH /api/v1/invoices/{invoiceId}": () => {
+        current = { ...draft, note: "Thanks", lines: [{ ...line, quantity: 3 }], version: "v2" };
         return current;
       },
     });
-    render(
-      <Wrapper client={client} permissions={all}>
-        <InvoicesPage />
-      </Wrapper>,
+    await screen.findAllByRole("option", { name: "Standard (21 %)" });
+    expect(saveButton().disabled).toBe(true);
+    type("Note", "Thanks");
+    type("Quantity, line 1", "3");
+    fireEvent.click(screen.getByRole("button", { name: "Remove line 3" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add line" }));
+    type("Description, line 3", "New");
+    type("Unit price, line 3", "10,5");
+    // With one tax rate there is nothing to choose.
+    expect(screen.getByLabelText<HTMLSelectElement>("VAT rate, line 3").value).toBe("r1");
+    // Unsaved input is not confirmed.
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", { name: "Confirm and take the number" }).disabled,
+    ).toBe(true);
+    expect(screen.getByText("Save the changes before you confirm.")).toBeTruthy();
+    fireEvent.click(saveButton());
+    await waitFor(() => {
+      expect(sent(calls, "PATCH", "/api/v1/invoices/{invoiceId}")?.options).toMatchObject({
+        headers: { "If-Match": '"v1"' },
+      });
+    });
+    expect((sent(calls, "PATCH", "/api/v1/invoices/{invoiceId}")?.options as { body: unknown }).body).toEqual(
+      {
+        note: "Thanks",
+        lines: [
+          {
+            id: "l1",
+            productId: null,
+            narration: "Work",
+            quantity: 3,
+            unitPrice: 100,
+            lineTotal: null,
+            taxRateId: "r1",
+            discountPercent: null,
+          },
+          {
+            id: "l2",
+            productId: null,
+            narration: "Fee",
+            quantity: 2,
+            unitPrice: null,
+            lineTotal: 50,
+            taxRateId: "r1",
+            discountPercent: null,
+          },
+          {
+            id: null,
+            productId: null,
+            narration: "New",
+            quantity: 1,
+            unitPrice: 10.5,
+            lineTotal: null,
+            taxRateId: "r1",
+            discountPercent: null,
+          },
+        ],
+      },
     );
-    fireEvent.click(await screen.findByRole("link", { name: "Draft" }));
-    const totalsBox = await screen.findByTestId("totals");
+    expect(calls.some((call) => call.path.includes("/lines"))).toBe(false);
     await waitFor(() => {
-      expect(within(totalsBox).getAllByText(/242/).length).toBeGreaterThan(0);
+      expect(screen.queryByLabelText("Quantity, line 2")).toBeNull();
     });
-    // A summary beside the lines: without VAT, the VAT of each rate with its base, the total and the due date.
-    expect(within(totalsBox).getByText("Without VAT")).toBeTruthy();
-    expect(within(totalsBox).getByText(/VAT 21 % of/)).toBeTruthy();
-    expect(within(totalsBox).getByText("Total")).toBeTruthy();
-    expect(within(totalsBox).getByText("Due date")).toBeTruthy();
-    expect(within(totalsBox).getByText("Dec 9, 2026")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    expect(saveButton().disabled).toBe(true);
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", { name: "Confirm and take the number" }).disabled,
+    ).toBe(false);
+  });
+
+  it("sends no lines when only the header changed, and saves with Ctrl+Enter", async () => {
+    const calls = await open({
+      ...base(() => draft),
+      "POST /api/v1/invoices/actions/preview": () => typed,
+      "PATCH /api/v1/invoices/{invoiceId}": () => ({ ...draft, version: "v2" }),
+    });
+    type("Discount on the whole invoice (%)", "5");
+    fireEvent.keyDown(screen.getByLabelText("Discount on the whole invoice (%)"), {
+      key: "Enter",
+      ctrlKey: true,
+    });
     await waitFor(() => {
-      expect(calls.filter((call) => call.path.endsWith("/preview")).length).toBe(2);
+      expect(sent(calls, "PATCH", "/api/v1/invoices/{invoiceId}")).toBeTruthy();
     });
-    expect(calls.find((call) => call.method === "DELETE")?.options).toMatchObject({
-      path: { invoiceId: "i1", lineId: "l1" },
-      headers: { "If-Match": '"v1"' },
+    expect((sent(calls, "PATCH", "/api/v1/invoices/{invoiceId}")?.options as { body: unknown }).body).toEqual(
+      {
+        discountPercent: 5,
+      },
+    );
+  });
+
+  it("shows each refusal at its field and line, and gives the first the focus", async () => {
+    await open({
+      ...base(() => draft),
+      "POST /api/v1/invoices/actions/preview": () => typed,
+      "PATCH /api/v1/invoices/{invoiceId}": () => {
+        throw new ApiError({
+          type: "urn:eolent:error:Eolent.Validation",
+          title: "Refused",
+          status: 400,
+          code: "Eolent.Validation",
+          traceId: "trace-1",
+          errors: [
+            { pointer: "/lines/0/quantity", code: "Eolent.Validation.OutOfRange", detail: "Too little" },
+          ] as unknown as Record<string, never>[],
+        });
+      },
     });
+    type("Quantity, line 1", "-1");
+    fireEvent.click(saveButton());
     await waitFor(() => {
-      expect(within(screen.getByTestId("totals")).queryByText(/242/)).toBeNull();
+      expect(input("Quantity, line 1").getAttribute("aria-invalid")).toBe("true");
+    });
+    expect(screen.getAllByText("Too little").length).toBeGreaterThan(0);
+    expect(document.activeElement).toBe(input("Quantity, line 1"));
+    expect(input("Quantity, line 1").value).toBe("-1");
+  });
+
+  it("keeps the typed lines when the invoice changed elsewhere but its lines did not, and sends the new version", async () => {
+    let current: Record<string, unknown> = draft;
+    let refuse = true;
+    const calls = await open({
+      ...base(() => current),
+      "POST /api/v1/invoices/actions/preview": () => typed,
+      "PATCH /api/v1/invoices/{invoiceId}": () => {
+        if (refuse) {
+          refuse = false;
+          current = { ...draft, note: "Other", version: "v2" };
+          throw problem(412, "Eolent.PreconditionFailed");
+        }
+        return current;
+      },
+    });
+    type("Quantity, line 1", "3");
+    fireEvent.click(saveButton());
+    fireEvent.click(await screen.findByRole("button", { name: "Load the current version" }));
+    await waitFor(() => {
+      expect(input("Note").value).toBe("Other");
+    });
+    expect(input("Quantity, line 1").value).toBe("3");
+    fireEvent.click(saveButton());
+    await waitFor(() => {
+      expect(sent(calls, "PATCH", "/api/v1/invoices/{invoiceId}")?.options).toMatchObject({
+        headers: { "If-Match": '"v2"' },
+      });
     });
   });
 
@@ -1026,7 +1202,7 @@ describe("the invoices screen", () => {
     const current = { ...draft, lines: [{ ...line, quantity: 3.5, taxRatePercent: 12.5, lineTotal: 350 }] };
     const { client } = fakeClient(base(() => current));
     render(
-      <Wrapper client={client} permissions={all} culture="cs">
+      <Wrapper client={client} permissions={reader} culture="cs">
         <InvoicesPage />
       </Wrapper>,
     );
@@ -1035,364 +1211,48 @@ describe("the invoices screen", () => {
     expect(screen.getByText("12,5 %")).toBeTruthy();
   });
 
-  it("offers to take a removed line back for a few seconds and adds it again on the current version", async () => {
-    let current: Record<string, unknown> = draft;
-    const { client, calls } = fakeClient({
-      ...base(() => current),
-      "DELETE /api/v1/invoices/{invoiceId}/lines/{lineId}": () => {
-        current = { ...draft, lines: [], version: "v2" };
-        return current;
-      },
-      "POST /api/v1/invoices/{invoiceId}/lines": () => {
-        current = { ...draft, version: "v3" };
-        return current;
-      },
-    });
-    render(
-      <Wrapper client={client} permissions={all}>
-        <InvoicesPage />
-      </Wrapper>,
+  it("offers who may not update no fields for the lines, and shows the saved totals beside them", async () => {
+    const calls = await open(
+      base(() => draft),
+      reader,
     );
-    fireEvent.click(await screen.findByRole("link", { name: "Draft" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Remove" }));
-    expect(await screen.findByText("Line removed")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
-    expect(await screen.findByText("Line restored")).toBeTruthy();
-    const post = calls.find((call) => call.method === "POST");
-    expect(post?.options).toMatchObject({
-      path: { invoiceId: "i1" },
-      body: { narration: "Work", quantity: 2, unitPrice: 100, taxRateId: "r1", productId: null },
-      headers: { "If-Match": '"v2"' },
+    const totals = await screen.findByTestId("totals");
+    await waitFor(() => {
+      expect(totals.textContent).toContain("242.00");
     });
-    // The restored line is on the page again.
-    expect(await screen.findByRole("button", { name: "Remove" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add line" })).toBeNull();
+    expect(screen.queryByLabelText("Quantity, line 1")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+    expect(screen.getByText("Work")).toBeTruthy();
+    expect(posts(calls)).toHaveLength(0);
   });
 
-  it("sends its own idempotency key when Undo is used after another line was added", async () => {
-    let current: Record<string, unknown> = draft;
-    const { client, calls } = fakeClient({
-      ...base(() => current),
-      "DELETE /api/v1/invoices/{invoiceId}/lines/{lineId}": () => {
-        current = { ...draft, lines: [], version: "v2" };
-        return current;
-      },
-      "POST /api/v1/invoices/{invoiceId}/lines": () => {
-        current = { ...draft, version: "v3" };
-        return current;
-      },
-    });
-    render(
-      <Wrapper client={client} permissions={all}>
-        <InvoicesPage />
-      </Wrapper>,
-    );
-    fireEvent.click(await screen.findByRole("link", { name: "Draft" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Remove" }));
-    expect(await screen.findByText("Line removed")).toBeTruthy();
-    // A line is added by hand while the toast is still up: that create renews the key of the form.
-    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Extra" } });
-    fireEvent.change(screen.getByLabelText("Unit price"), { target: { value: "5" } });
-    const add = screen.getAllByRole("button", { name: "Add a line" }).at(-1);
-    expect(add).toBeDefined();
-    if (add !== undefined) {
-      fireEvent.click(add);
-    }
-    await waitFor(() => {
-      expect(calls.filter((call) => call.method === "POST")).toHaveLength(1);
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
-    await waitFor(() => {
-      expect(calls.filter((call) => call.method === "POST")).toHaveLength(2);
-    });
-    const keys = calls
-      .filter((call) => call.method === "POST")
-      .map((call) => (call.options?.headers as Record<string, string>)["Idempotency-Key"]);
-    expect(keys[0]).toBeTruthy();
-    expect(keys[1]).toBeTruthy();
-    expect(keys[1]).not.toBe(keys[0]);
-  });
-
-  it("changes a line in place with a patch of only what changed and the version, and reads the totals again", async () => {
-    let current: Record<string, unknown> = draft;
-    const { client, calls } = fakeClient({
-      ...base(() => current),
-      "PATCH /api/v1/invoices/{invoiceId}/lines/{lineId}": () => {
-        current = { ...draft, lines: [{ ...line, quantity: 3, lineTotal: 300 }], version: "v2" };
-        return current;
-      },
-    });
-    render(
-      <Wrapper client={client} permissions={all}>
-        <InvoicesPage />
-      </Wrapper>,
-    );
-    fireEvent.click(await screen.findByRole("link", { name: "Draft" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Edit line" }));
-    const dialog = await screen.findByRole("row", { name: "Edit line" });
-    expect(within(dialog).getByRole("button", { name: "Save" }).hasAttribute("disabled")).toBe(true);
-    fireEvent.change(within(dialog).getByLabelText("Quantity"), { target: { value: "3" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
-    await waitFor(() => {
-      expect(calls.filter((call) => call.path.endsWith("/preview")).length).toBe(2);
-    });
-    expect(calls.find((call) => call.method === "PATCH")?.options).toMatchObject({
-      path: { invoiceId: "i1", lineId: "l1" },
-      body: { quantity: 3 },
-      headers: { "If-Match": '"v1"' },
-    });
-    expect(Object.keys(calls.find((call) => call.method === "PATCH")?.options?.body ?? {})).toEqual([
-      "quantity",
-    ]);
-  });
-
-  it("keeps what was typed when the invoice changed meanwhile and sends the new version after loading it", async () => {
-    let current: Record<string, unknown> = draft;
-    let refuse = true;
-    const { client, calls } = fakeClient({
-      ...base(() => current),
-      "PATCH /api/v1/invoices/{invoiceId}/lines/{lineId}": () => {
-        if (refuse) {
-          refuse = false;
-          current = { ...draft, version: "v2" };
-          throw problem(412, "Eolent.PreconditionFailed");
-        }
-        return current;
-      },
-    });
-    render(
-      <Wrapper client={client} permissions={all}>
-        <InvoicesPage />
-      </Wrapper>,
-    );
-    fireEvent.click(await screen.findByRole("link", { name: "Draft" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Edit line" }));
-    const dialog = await screen.findByRole("row", { name: "Edit line" });
-    fireEvent.change(within(dialog).getByLabelText("Description"), { target: { value: "Rework" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Load the current version" }));
-    await waitFor(() => {
-      expect(screen.queryByText("Someone changed this record")).toBeNull();
-    });
-    expect(within(dialog).getByLabelText<HTMLInputElement>("Description").value).toBe("Rework");
-    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
-    await waitFor(() => {
-      expect(calls.filter((call) => call.method === "PATCH").length).toBe(2);
-    });
-    expect(calls.filter((call) => call.method === "PATCH")[1]?.options).toMatchObject({
-      body: { narration: "Rework" },
-      headers: { "If-Match": '"v2"' },
-    });
-  });
-
-  it("edits a line in its own row and leaves it with Escape, without sending anything", async () => {
-    const { client, calls } = fakeClient(base(() => draft));
-    render(
-      <Wrapper client={client} permissions={all}>
-        <InvoicesPage />
-      </Wrapper>,
-    );
-    fireEvent.click(await screen.findByRole("link", { name: "Draft" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Edit line" }));
-    const row = await screen.findByRole("row", { name: "Edit line" });
-    expect(within(row).getByLabelText<HTMLInputElement>("Description").value).toBe("Work");
-    fireEvent.change(within(row).getByLabelText("Quantity"), { target: { value: "9" } });
-    fireEvent.keyDown(within(row).getByLabelText("Quantity"), { key: "Escape" });
-    await waitFor(() => {
-      expect(screen.queryByRole("row", { name: "Edit line" })).toBeNull();
-    });
-    expect(calls.some((call) => call.method === "PATCH")).toBe(false);
-  });
-
-  it("saves the row with Enter in a field", async () => {
-    const { client, calls } = fakeClient({
-      ...base(() => draft),
-      "PATCH /api/v1/invoices/{invoiceId}/lines/{lineId}": () => draft,
-    });
-    render(
-      <Wrapper client={client} permissions={all}>
-        <InvoicesPage />
-      </Wrapper>,
-    );
-    fireEvent.click(await screen.findByRole("link", { name: "Draft" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Edit line" }));
-    const row = await screen.findByRole("row", { name: "Edit line" });
-    fireEvent.change(within(row).getByLabelText("Quantity"), { target: { value: "4" } });
-    fireEvent.keyDown(within(row).getByLabelText("Quantity"), { key: "Enter" });
-    await waitFor(() => {
-      expect(calls.filter((call) => call.method === "PATCH")).toHaveLength(1);
-    });
-    expect(calls.find((call) => call.method === "PATCH")?.options).toMatchObject({ body: { quantity: 4 } });
-  });
-
-  it("sends nothing on Enter when nothing changed, and Enter in the tax rate select saves a change", async () => {
-    const { client, calls } = fakeClient({
-      ...base(() => draft),
-      "PATCH /api/v1/invoices/{invoiceId}/lines/{lineId}": () => draft,
-    });
-    render(
-      <Wrapper client={client} permissions={all}>
-        <InvoicesPage />
-      </Wrapper>,
-    );
-    fireEvent.click(await screen.findByRole("link", { name: "Draft" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Edit line" }));
-    const row = await screen.findByRole("row", { name: "Edit line" });
-    fireEvent.keyDown(within(row).getByLabelText("Quantity"), { key: "Enter" });
-    expect(calls.some((call) => call.method === "PATCH")).toBe(false);
-    fireEvent.change(within(row).getByLabelText("Description"), { target: { value: "Rework" } });
-    fireEvent.keyDown(within(row).getByLabelText("VAT rate"), { key: "Enter" });
-    await waitFor(() => {
-      expect(calls.filter((call) => call.method === "PATCH")).toHaveLength(1);
-    });
-  });
-
-  it("stops editing a line that is no longer there, so the Edit buttons work again", async () => {
-    let current: Record<string, unknown> = draft;
-    const { client } = fakeClient({
-      ...base(() => current),
-      "DELETE /api/v1/invoices/{invoiceId}/lines/{lineId}": () => draft,
-    });
-    const other = { ...line, id: "l2", narration: "Other" };
-    current = { ...draft, lines: [line, other] };
-    render(
-      <Wrapper client={client} permissions={all}>
-        <InvoicesPage />
-      </Wrapper>,
-    );
-    fireEvent.click(await screen.findByRole("link", { name: "Draft" }));
-    const edits = await screen.findAllByRole("button", { name: "Edit line" });
-    const [firstEdit] = edits;
-    expect(firstEdit).toBeDefined();
-    if (firstEdit !== undefined) {
-      fireEvent.click(firstEdit);
-    }
-    await screen.findByRole("row", { name: "Edit line" });
-    // The edited line is removed elsewhere and the invoice is read again: the other line can be edited.
-    current = { ...draft, lines: [other], version: "v2" };
-    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
-    await waitFor(() => {
-      expect(screen.queryByRole("row", { name: "Edit line" })).toBeNull();
-    });
-    expect(screen.getByRole("button", { name: "Edit line" }).hasAttribute("disabled")).toBe(false);
-  });
-
-  it("moves focus to the first field the backend refused, in the row", async () => {
-    const refusal = new ApiError({
-      type: "urn:eolent:error:Eolent.Validation",
-      title: "Refused",
-      status: 422,
-      code: "Eolent.Validation",
-      traceId: "trace-1",
-      errors: [
-        { pointer: "/unitPrice", code: "Invalid", detail: "Must not be negative." },
-      ] as unknown as Record<string, never>[],
-    });
-    const { client } = fakeClient({
-      ...base(() => draft),
-      "PATCH /api/v1/invoices/{invoiceId}/lines/{lineId}": () => {
-        throw refusal;
-      },
-    });
-    render(
-      <Wrapper client={client} permissions={all}>
-        <InvoicesPage />
-      </Wrapper>,
-    );
-    fireEvent.click(await screen.findByRole("link", { name: "Draft" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Edit line" }));
-    const row = await screen.findByRole("row", { name: "Edit line" });
-    fireEvent.change(within(row).getByLabelText("Unit price"), { target: { value: "-5" } });
-    fireEvent.keyDown(within(row).getByLabelText("Unit price"), { key: "Enter" });
-    expect(await screen.findByText("Must not be negative.")).toBeTruthy();
-    await waitFor(() => {
-      expect(document.activeElement).toBe(within(row).getByLabelText("Unit price"));
-    });
-  });
-
-  it("cannot be cancelled or typed into while the change of a line is being saved", async () => {
-    let finish: (value: unknown) => void = () => undefined;
-    const { client } = fakeClient({
-      ...base(() => draft),
-      "PATCH /api/v1/invoices/{invoiceId}/lines/{lineId}": () =>
-        new Promise((resolve) => {
-          finish = resolve;
-        }),
-    });
-    render(
-      <Wrapper client={client} permissions={all}>
-        <InvoicesPage />
-      </Wrapper>,
-    );
-    fireEvent.click(await screen.findByRole("link", { name: "Draft" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Edit line" }));
-    const dialog = await screen.findByRole("row", { name: "Edit line" });
-    fireEvent.change(within(dialog).getByLabelText("Quantity"), { target: { value: "3" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
-    await waitFor(() => {
-      expect(within(dialog).getByRole("button", { name: "Cancel" }).hasAttribute("disabled")).toBe(true);
-    });
-    expect(within(dialog).getByLabelText("Quantity").hasAttribute("disabled")).toBe(true);
-    finish(draft);
-  });
-
-  it("offers no edit on a line to who may not update, and none on a confirmed invoice", async () => {
-    const { client } = fakeClient(base(() => draft));
-    render(
-      <Wrapper client={client} permissions={["Invoicing.Invoices.Read"]}>
-        <InvoicesPage />
-      </Wrapper>,
-    );
-    fireEvent.click(await screen.findByRole("link", { name: "Draft" }));
-    await screen.findByText("Work");
-    expect(screen.queryByRole("button", { name: "Edit line" })).toBeNull();
-  });
-
-  it("offers the price of the customer's list when a product is chosen and adds the line with numbers, the version and a key", async () => {
-    const { client, calls } = fakeClient({
-      ...base(() => draft),
+  it("offers the price of the customer's list when a product is chosen on a line", async () => {
+    const calls = await open({
+      ...base(() => ({ ...draft, lines: [] })),
+      "POST /api/v1/invoices/actions/preview": () => typed,
       "GET /api/v1/invoices/{invoiceId}/price": () => ({
         found: true,
         unitPrice: 99.5,
         priceListId: "l1",
         priceId: "x1",
       }),
-      "POST /api/v1/invoices/{invoiceId}/lines": () => draft,
+      "PATCH /api/v1/invoices/{invoiceId}": () => ({ ...draft, version: "v2" }),
     });
-    render(
-      <Wrapper client={client} permissions={all}>
-        <InvoicesPage />
-      </Wrapper>,
-    );
-    fireEvent.click(await screen.findByRole("link", { name: "Draft" }));
-    // The options of the select come from a request of their own: choose only when they are there.
+    fireEvent.click(screen.getByRole("button", { name: "Add line" }));
     await screen.findByRole("option", { name: "Work hour" });
-    fireEvent.change(await screen.findByLabelText("Product"), { target: { value: "p1" } });
+    type("Product, line 1", "p1");
     await waitFor(() => {
-      expect(screen.getByLabelText<HTMLInputElement>("Unit price").value).toBe("99.5");
+      expect(input("Unit price, line 1").value).toBe("99.5");
     });
     expect(
-      screen.getByText("The price of the customer's price list applies; a price you type is replaced by it"),
+      screen.getByText(/The price of the customer's price list applies; a price you type is replaced by it/),
     ).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Consulting" } });
-    await screen.findByRole("option", { name: "Standard (21 %)" });
-    fireEvent.change(screen.getByLabelText("VAT rate"), { target: { value: "r1" } });
-    fireEvent.click(last(screen.getAllByRole("button", { name: "Add a line" })));
+    fireEvent.click(saveButton());
     await waitFor(() => {
-      expect(calls.some((call) => call.method === "POST" && call.path.endsWith("/lines"))).toBe(true);
-    });
-    const post = calls.find((call) => call.method === "POST" && call.path.endsWith("/lines"));
-    expect(post?.options).toMatchObject({
-      path: { invoiceId: "i1" },
-      body: { productId: "p1", narration: "Consulting", quantity: 1, unitPrice: 99.5, taxRateId: "r1" },
-      headers: { "If-Match": '"v1"' },
-    });
-    expect((post?.options as { headers: Record<string, string> }).headers["Idempotency-Key"]).toMatch(
-      /[0-9a-f-]{36}/,
-    );
-    // The entry row is ready for the next line: focus is back at its first field.
-    await waitFor(() => {
-      expect(document.activeElement).toBe(screen.getByLabelText("Product"));
+      expect(sent(calls, "PATCH", "/api/v1/invoices/{invoiceId}")?.options).toMatchObject({
+        body: { lines: [{ id: null, productId: "p1", quantity: 1, unitPrice: 99.5, taxRateId: "r1" }] },
+      });
     });
   });
 
@@ -1461,9 +1321,9 @@ describe("the invoices screen", () => {
       expect(dialog?.querySelector<HTMLSelectElement>("select")?.value).toBe("s1");
     });
     fireEvent.click(await screen.findByRole("link", { name: "Draft" }));
-    await waitFor(() => {
-      expect(screen.getByLabelText<HTMLSelectElement>("VAT rate").value).toBe("r1");
-    });
+    await screen.findByRole("option", { name: "Standard (21 %)" });
+    fireEvent.click(screen.getByRole("button", { name: "Add line" }));
+    expect(screen.getByLabelText<HTMLSelectElement>("VAT rate, line 2").value).toBe("r1");
   });
 
   it("asks before it deletes a draft and says why it cannot be confirmed without lines", async () => {
@@ -1576,7 +1436,8 @@ describe("the invoices screen", () => {
     );
     fireEvent.click(await screen.findByRole("link", { name: "Draft" }));
     await screen.findByRole("option", { name: "B" });
-    const product = await screen.findByLabelText("Product");
+    fireEvent.click(screen.getByRole("button", { name: "Add line" }));
+    const product = screen.getByLabelText("Product, line 2");
     fireEvent.change(product, { target: { value: "pa" } });
     fireEvent.change(product, { target: { value: "pb" } });
     await waitFor(() => {
@@ -1584,11 +1445,11 @@ describe("the invoices screen", () => {
     });
     answers.pa?.({ found: true, unitPrice: 111, priceListId: "l", priceId: "x" });
     await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(screen.getByLabelText<HTMLInputElement>("Unit price").value).toBe("");
-    fireEvent.change(screen.getByLabelText("Unit price"), { target: { value: "5" } });
+    expect(screen.getByLabelText<HTMLInputElement>("Unit price, line 2").value).toBe("");
+    fireEvent.change(screen.getByLabelText("Unit price, line 2"), { target: { value: "5" } });
     answers.pb?.({ found: true, unitPrice: 222, priceListId: "l", priceId: "y" });
     await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(screen.getByLabelText<HTMLInputElement>("Unit price").value).toBe("5");
+    expect(screen.getByLabelText<HTMLInputElement>("Unit price, line 2").value).toBe("5");
     expect(screen.getByText(/a price you type is replaced by it/)).toBeTruthy();
   });
 
@@ -1640,7 +1501,12 @@ describe("the invoices screen", () => {
       </Wrapper>,
     );
     fireEvent.click(await screen.findByRole("link", { name }));
-    await screen.findByTestId("totals");
+    await waitFor(() => {
+      // A draft being edited has its totals under its lines, any other invoice beside them.
+      expect(
+        screen.queryByTestId("totals") ?? screen.queryByRole("button", { name: "Add line" }),
+      ).toBeTruthy();
+    });
     return calls;
   }
 
@@ -1744,30 +1610,22 @@ describe("the invoices screen", () => {
     });
   });
 
-  it("adds a line with a discount and changes the document discount with the version", async () => {
+  it("changes the document discount and the discount of a line in one save", async () => {
     const calls = await open({
       ...base(() => draft),
-      "POST /api/v1/invoices/{invoiceId}/lines": () => draft,
-      "PATCH /api/v1/invoices/{invoiceId}": () => draft,
+      "POST /api/v1/invoices/actions/preview": () => typed,
+      "PATCH /api/v1/invoices/{invoiceId}": () => ({ ...draft, version: "v2" }),
     });
     expect(sent(calls, "GET", "/api/v1/invoices/{invoiceId}")?.options).toMatchObject({
       query: { asOf: localDay() },
     });
-    fireEvent.change(screen.getByLabelText("Discount on the whole invoice (%)"), { target: { value: "5" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    type("Discount on the whole invoice (%)", "5");
+    type("Discount (%), line 1", "12,5");
+    fireEvent.click(saveButton());
     await waitFor(() => {
       expect(sent(calls, "PATCH", "/api/v1/invoices/{invoiceId}")?.options).toMatchObject({
-        body: { discountPercent: 5 },
+        body: { discountPercent: 5, lines: [{ id: "l1", discountPercent: 12.5 }] },
         headers: { "If-Match": '"v1"' },
-      });
-    });
-    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "More" } });
-    fireEvent.change(screen.getByLabelText("Unit price"), { target: { value: "10" } });
-    fireEvent.change(screen.getByLabelText("Discount (%)"), { target: { value: "12,5" } });
-    fireEvent.click(last(screen.getAllByRole("button", { name: "Add a line" })));
-    await waitFor(() => {
-      expect(sent(calls, "POST", "/api/v1/invoices/{invoiceId}/lines")?.options).toMatchObject({
-        body: { unitPrice: 10, discountPercent: 12.5 },
       });
     });
   });
@@ -1786,11 +1644,13 @@ describe("the invoices screen", () => {
         vatRows: [{ ...preview.vatRows[0], base: 144, discount: 16 }],
       }),
     });
-    const totals = await screen.findByTestId("totals");
-    expect(totals.textContent).toContain("Subtotal");
+    await waitFor(() => {
+      expect(document.body.textContent).toContain("Subtotal");
+    });
+    const totals = document.body;
     expect(totals.textContent).toContain("Discount 10 % at VAT 21 %");
     expect(totals.textContent).toContain("-CZK");
-    expect(screen.getByText(/20 % \(/)).toBeTruthy();
+    expect(input("Discount (%), line 1").value).toBe("20");
   });
 
   const scheduled = {
@@ -2002,14 +1862,15 @@ describe("the invoices screen", () => {
     ).toBe(false);
   });
 
-  it("says where an invoice was created from, marks an agreed price and keeps its currency", async () => {
+  it("says where an invoice was created from, marks an agreed price, keeps its currency and asks before the line is removed", async () => {
     const calls = await open({
       ...base(() => ({
         ...draft,
         source: { module: "orders", type: "order", id: "o1", label: "ORD-7" },
         lines: [{ ...line, agreedPrice: true }],
       })),
-      "DELETE /api/v1/invoices/{invoiceId}/lines/{lineId}": () => draft,
+      "POST /api/v1/invoices/actions/preview": () => typed,
+      "PATCH /api/v1/invoices/{invoiceId}": () => ({ ...draft, lines: [], version: "v2" }),
     });
     expect(screen.getByText("Created from ORD-7 (orders, order)")).toBeTruthy();
     expect(screen.getByText("Agreed price")).toBeTruthy();
@@ -2017,18 +1878,20 @@ describe("the invoices screen", () => {
     expect(screen.queryByRole("combobox", { name: "Currency" })).toBeNull();
     expect(screen.getByRole("group", { name: "Currency" }).textContent).toBe("CZK");
     expect(screen.getByText("A line has an agreed price, so the currency cannot be changed")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Edit line" }));
     expect(screen.getByText(/another price gives up the agreement/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    // Removing it asks first: the agreement cannot be brought back.
-    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    // Removing it asks first: after the save the agreement cannot be brought back.
+    fireEvent.click(screen.getByRole("button", { name: "Remove line 1" }));
     const question = await screen.findByRole("dialog", { name: "Remove a line with an agreed price?" });
-    expect(calls.some((call) => call.method === "DELETE")).toBe(false);
+    expect(screen.getByLabelText("Quantity, line 1")).toBeTruthy();
     fireEvent.click(within(question).getByRole("button", { name: "Remove" }));
+    expect(screen.queryByLabelText("Quantity, line 1")).toBeNull();
+    expect(calls.some((call) => call.method === "PATCH")).toBe(false);
+    fireEvent.click(saveButton());
     await waitFor(() => {
-      expect(calls.some((call) => call.method === "DELETE")).toBe(true);
+      expect(sent(calls, "PATCH", "/api/v1/invoices/{invoiceId}")?.options).toMatchObject({
+        body: { lines: [] },
+      });
     });
-    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   });
 
   const creditNote = {
@@ -2112,7 +1975,12 @@ describe("the invoices screen", () => {
       </Wrapper>,
     );
     fireEvent.click(await screen.findByRole("link", { name }));
-    await screen.findByTestId("totals");
+    await waitFor(() => {
+      // A draft being edited has its totals under its lines, any other invoice beside them.
+      expect(
+        screen.queryByTestId("totals") ?? screen.queryByRole("button", { name: "Add line" }),
+      ).toBeTruthy();
+    });
     return calls;
   }
 
