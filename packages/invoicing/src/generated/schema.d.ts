@@ -175,6 +175,23 @@ export interface paths {
         patch: operations["invoicingCreditNotesUpdate"];
         trace?: never;
     };
+    "/api/v1/credit-notes/{creditNoteId}/actions/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** E-mail the confirmed document with its PDF, from the platform's sender, to one to ten recipients (the customer's invoicing e-mail when none are given), with an optional message of at most 2000 characters. The Idempotency-Key header is required. A draft is refused (409); without the mail module the answer is Invoicing.Send.NotAvailable (409), and the refusals of the PDF apply. */
+        post: operations["invoicingCreditNotesSend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/credit-notes/{creditNoteId}/confirm": {
         parameters: {
             query?: never;
@@ -186,6 +203,23 @@ export interface paths {
         put?: never;
         /** Confirm a draft credit note: check the limits, compute the totals and the VAT rows, take the number of the credit note series and lower what the invoice charged. Final. */
         post: operations["invoicingCreditNotesConfirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/credit-notes/{creditNoteId}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The confirmed credit note as a PDF file made by the server, with the refusals of the PDF of an invoice. */
+        get: operations["invoicingCreditNotesPdf"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -220,6 +254,23 @@ export interface paths {
         put?: never;
         /** A print link of a confirmed credit note: a URL on this API that opens the printable page once, within one minute, without any other credential. A draft is not printed: 409. */
         post: operations["invoicingCreditNotesPrintLinkCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/credit-notes/{creditNoteId}/sends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** When, by whom and to whom the credit note was sent, as for an invoice. */
+        get: operations["invoicingCreditNotesSendsList"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -331,6 +382,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/invoice-sends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The sends of invoices and credit notes to one address: filter[recipient] is required and matches a whole address without regard to case. */
+        get: operations["invoicingInvoiceSendsList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoice-sends/{sendId}/actions/forget-recipients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove the addresses from the trace of a send; the date, the status and the hash stay. A repeat changes nothing. */
+        post: operations["invoicingInvoiceSendsForgetRecipients"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/invoices": {
         parameters: {
             query?: never;
@@ -341,8 +426,25 @@ export interface paths {
         /** The invoices of the current tenant, newest first, without lines; filter[sellerId], filter[customerCompanyId], filter[status] (draft or confirmed), filter[issuedFrom] and filter[issuedTo] (yyyy-MM-dd); q finds a document number. Of confirmed invoices only: filter[paymentState] (any of unpaid, partlyPaid, paid, unknown), filter[dueDate] with [lt], [lte], [gt] or [gte], filter[unpaid]=true and filter[overdue]=true (due before asOf, today in UTC without it). sort=dueDate or -dueDate sorts by the due date. */
         get: operations["invoicingInvoicesList"];
         put?: never;
-        /** Create a draft invoice. The totals and the document number are not the client's. */
+        /** Create a draft invoice, with its lines when lines is given: all or nothing. The totals and the document number are not the client's. */
         post: operations["invoicingInvoicesCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoices/actions/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The computed values of a draft as typed, before it is saved: the body of a create, with the id of the invoice for a saved one. Computed as a save computes them; unfinished lines have no amount. Nothing is saved and no number is taken. */
+        post: operations["invoicingInvoicesPreviewUnsaved"];
         delete?: never;
         options?: never;
         head?: never;
@@ -364,8 +466,25 @@ export interface paths {
         delete: operations["invoicingInvoicesDelete"];
         options?: never;
         head?: never;
-        /** Change a draft (JSON Merge Patch). A confirmed invoice is final: 409. */
+        /** Change a draft (JSON Merge Patch). lines, when present, is the whole set of lines, in order: a line with an id is changed, one without is new, one left out is deleted; all or nothing. A confirmed invoice is final: 409. */
         patch: operations["invoicingInvoicesUpdate"];
+        trace?: never;
+    };
+    "/api/v1/invoices/{invoiceId}/actions/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** E-mail the confirmed document with its PDF, from the platform's sender, to one to ten recipients (the customer's invoicing e-mail when none are given), with an optional message of at most 2000 characters. The Idempotency-Key header is required. A draft is refused (409); without the mail module the answer is Invoicing.Send.NotAvailable (409), and the refusals of the PDF apply. */
+        post: operations["invoicingInvoicesSend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/invoices/{invoiceId}/confirm": {
@@ -471,6 +590,23 @@ export interface paths {
         patch: operations["invoicingInvoiceLinesUpdate"];
         trace?: never;
     };
+    "/api/v1/invoices/{invoiceId}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The confirmed invoice as a PDF file made by the server, with what the printable page shows. A draft is refused (409); so is a character no font has (Invoicing.Pdf.CharacterNotSupported), and an application without the PDF package answers Invoicing.Pdf.NotAvailable (409). */
+        get: operations["invoicingInvoicesPdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/invoices/{invoiceId}/preview": {
         parameters: {
             query?: never;
@@ -533,6 +669,23 @@ export interface paths {
         put?: never;
         /** A print link: a URL on this API that opens the printable page of a confirmed invoice once, within one minute, without any other credential. A draft is not printed: 409. */
         post: operations["invoicingInvoicesPrintLinkCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoices/{invoiceId}/sends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** When, by whom and to whom the invoice was sent, newest first, with the SHA-256 of the file and the status queued, sent or failed. */
+        get: operations["invoicingInvoicesSendsList"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3084,6 +3237,116 @@ export interface operations {
             };
         };
     };
+    invoicingCreditNotesSend: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description A key chosen by the client for this request: a repeated request with the same key and body returns the original response, the same key with another body is refused with 422. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                creditNoteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @default null */
+                    recipients?: string[] | null;
+                    /** @default null */
+                    message?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description E-mail the confirmed document with its PDF, from the platform's sender, to one to ten recipients (the customer's invoicing e-mail when none are given), with an optional message of at most 2000 characters. The Idempotency-Key header is required. A draft is refused (409); without the mail module the answer is Invoicing.Send.NotAvailable (409), and the refusals of the PDF apply. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** Format: uuid */
+                        invoiceId: string;
+                        /** Format: date-time */
+                        sentAt: string;
+                        /** Format: uuid */
+                        sentBy: string;
+                        recipients: string[] | null;
+                        pdfSha256: string;
+                        status: string;
+                        failureReason: string | null;
+                    };
+                };
+            };
+            /** @description The request is malformed or fails validation, or a tenant is required. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing, invalid or expired credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The caller lacks the permission, the feature is off, or the tenant is suspended or does not match. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The resource does not exist or is not visible to the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description E-mail the confirmed document with its PDF, from the platform's sender, to one to ten recipients (the customer's invoicing e-mail when none are given), with an optional message of at most 2000 characters. The Idempotency-Key header is required. A draft is refused (409); without the mail module the answer is Invoicing.Send.NotAvailable (409), and the refusals of the PDF apply. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The Idempotency-Key was used with a different request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A request with the same Idempotency-Key is still being processed, or the service is unavailable; retry after the number of seconds in the Retry-After header. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     invoicingCreditNotesConfirm: {
         parameters: {
             query?: never;
@@ -3247,6 +3510,71 @@ export interface operations {
             };
         };
     };
+    invoicingCreditNotesPdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                creditNoteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The confirmed credit note as a PDF file made by the server, with the refusals of the PDF of an invoice. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request is malformed or fails validation, or a tenant is required. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing, invalid or expired credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The caller lacks the permission, the feature is off, or the tenant is suspended or does not match. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The resource does not exist or is not visible to the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The confirmed credit note as a PDF file made by the server, with the refusals of the PDF of an invoice. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     invoicingCreditNotesPrint: {
         parameters: {
             query?: never;
@@ -3324,6 +3652,85 @@ export interface operations {
                         url: string;
                         /** Format: date-time */
                         expiresAt: string;
+                    };
+                };
+            };
+            /** @description The request is malformed or fails validation, or a tenant is required. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing, invalid or expired credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The caller lacks the permission, the feature is off, or the tenant is suspended or does not match. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The resource does not exist or is not visible to the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    invoicingCreditNotesSendsList: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+                sort?: string;
+                includeTotal?: boolean;
+            };
+            header?: never;
+            path: {
+                creditNoteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description When, by whom and to whom the credit note was sent, as for an invoice. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            invoiceId: string;
+                            /** Format: date-time */
+                            sentAt: string;
+                            /** Format: uuid */
+                            sentBy: string;
+                            recipients: string[] | null;
+                            pdfSha256: string;
+                            status: string;
+                            failureReason: string | null;
+                        }[];
+                        nextCursor: string | null;
                     };
                 };
             };
@@ -4090,6 +4497,145 @@ export interface operations {
             };
         };
     };
+    invoicingInvoiceSendsList: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+                sort?: string;
+                includeTotal?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The sends of invoices and credit notes to one address: filter[recipient] is required and matches a whole address without regard to case. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            invoiceId: string;
+                            /** Format: date-time */
+                            sentAt: string;
+                            /** Format: uuid */
+                            sentBy: string;
+                            recipients: string[] | null;
+                            pdfSha256: string;
+                            status: string;
+                            failureReason: string | null;
+                        }[];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+            /** @description The request is malformed or fails validation, or a tenant is required. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing, invalid or expired credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The caller lacks the permission, the feature is off, or the tenant is suspended or does not match. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    invoicingInvoiceSendsForgetRecipients: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sendId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Remove the addresses from the trace of a send; the date, the status and the hash stay. A repeat changes nothing. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** Format: uuid */
+                        invoiceId: string;
+                        /** Format: date-time */
+                        sentAt: string;
+                        /** Format: uuid */
+                        sentBy: string;
+                        recipients: string[] | null;
+                        pdfSha256: string;
+                        status: string;
+                        failureReason: string | null;
+                    };
+                };
+            };
+            /** @description The request is malformed or fails validation, or a tenant is required. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing, invalid or expired credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The caller lacks the permission, the feature is off, or the tenant is suspended or does not match. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The resource does not exist or is not visible to the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     invoicingInvoicesList: {
         parameters: {
             query?: {
@@ -4289,11 +4835,31 @@ export interface operations {
                     paidAtConfirmation?: boolean;
                     /** @default null */
                     discountPercent?: number | null;
+                    lines?: {
+                        /** Format: uuid */
+                        id: string | null;
+                        /** Format: uuid */
+                        taxRateId: string | null;
+                        narration: string | null;
+                        /** @default null */
+                        quantity?: number | null;
+                        /** @default null */
+                        unitPrice?: number | null;
+                        /** @default null */
+                        lineTotal?: number | null;
+                        /**
+                         * Format: uuid
+                         * @default null
+                         */
+                        productId?: string | null;
+                        /** @default null */
+                        discountPercent?: number | null;
+                    }[] | null;
                 };
             };
         };
         responses: {
-            /** @description Create a draft invoice. The totals and the document number are not the client's. */
+            /** @description Create a draft invoice, with its lines when lines is given: all or nothing. The totals and the document number are not the client's. */
             201: {
                 headers: {
                     /** @description The strong entity tag of the resource: its version in double quotes. */
@@ -4429,6 +4995,113 @@ export interface operations {
             };
             /** @description A request with the same Idempotency-Key is still being processed, or the service is unavailable; retry after the number of seconds in the Retry-After header. */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    invoicingInvoicesPreviewUnsaved: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    id: string | null;
+                    /** Format: uuid */
+                    sellerId: string | null;
+                    /** Format: uuid */
+                    customerCompanyId: string | null;
+                    /** Format: date */
+                    issueDate: string | null;
+                    currency: string | null;
+                    /** Format: date */
+                    taxPointDate: string | null;
+                    discountPercent: number | null;
+                    conversionRate: number | null;
+                    lines: {
+                        /** Format: uuid */
+                        id: string | null;
+                        /** Format: uuid */
+                        taxRateId: string | null;
+                        narration: string | null;
+                        /** @default null */
+                        quantity?: number | null;
+                        /** @default null */
+                        unitPrice?: number | null;
+                        /** @default null */
+                        lineTotal?: number | null;
+                        /**
+                         * Format: uuid
+                         * @default null
+                         */
+                        productId?: string | null;
+                        /** @default null */
+                        discountPercent?: number | null;
+                    }[] | null;
+                };
+            };
+        };
+        responses: {
+            /** @description The computed values of a draft as typed, before it is saved: the body of a create, with the id of the invoice for a saved one. Computed as a save computes them; unfinished lines have no amount. Nothing is saved and no number is taken. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        subtotal: number | null;
+                        totalLines: number | null;
+                        grandTotal: number | null;
+                        totalLinesAccounting: number | null;
+                        grandTotalAccounting: number | null;
+                        vatRows: {
+                            ratePercent: number;
+                            base: number;
+                            vat: number;
+                            total: number;
+                            baseAccounting: number | null;
+                            vatAccounting: number | null;
+                            totalAccounting: number | null;
+                            discount: number;
+                        }[];
+                        lines: {
+                            unitPrice: number | null;
+                            taxRatePercent: number | null;
+                            lineTotal: number | null;
+                            discountAmount: number | null;
+                        }[];
+                    };
+                };
+            };
+            /** @description The request is malformed or fails validation, or a tenant is required. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing, invalid or expired credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The caller lacks the permission, the feature is off, or the tenant is suspended or does not match. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4699,6 +5372,27 @@ export interface operations {
                     paymentMethod?: string | null;
                     paidAtConfirmation?: boolean | null;
                     discountPercent?: number | null;
+                    /** @default null */
+                    lines?: {
+                        /** Format: uuid */
+                        id: string | null;
+                        /** Format: uuid */
+                        taxRateId: string | null;
+                        narration: string | null;
+                        /** @default null */
+                        quantity?: number | null;
+                        /** @default null */
+                        unitPrice?: number | null;
+                        /** @default null */
+                        lineTotal?: number | null;
+                        /**
+                         * Format: uuid
+                         * @default null
+                         */
+                        productId?: string | null;
+                        /** @default null */
+                        discountPercent?: number | null;
+                    }[] | null;
                 };
                 "application/json": {
                     /** Format: uuid */
@@ -4720,11 +5414,32 @@ export interface operations {
                     paymentMethod?: string | null;
                     paidAtConfirmation?: boolean | null;
                     discountPercent?: number | null;
+                    /** @default null */
+                    lines?: {
+                        /** Format: uuid */
+                        id: string | null;
+                        /** Format: uuid */
+                        taxRateId: string | null;
+                        narration: string | null;
+                        /** @default null */
+                        quantity?: number | null;
+                        /** @default null */
+                        unitPrice?: number | null;
+                        /** @default null */
+                        lineTotal?: number | null;
+                        /**
+                         * Format: uuid
+                         * @default null
+                         */
+                        productId?: string | null;
+                        /** @default null */
+                        discountPercent?: number | null;
+                    }[] | null;
                 };
             };
         };
         responses: {
-            /** @description Change a draft (JSON Merge Patch). A confirmed invoice is final: 409. */
+            /** @description Change a draft (JSON Merge Patch). lines, when present, is the whole set of lines, in order: a line with an id is changed, one without is new, one left out is deleted; all or nothing. A confirmed invoice is final: 409. */
             200: {
                 headers: {
                     /** @description The strong entity tag of the resource: its version in double quotes. */
@@ -4869,6 +5584,116 @@ export interface operations {
             };
             /** @description If-Match is required and missing. */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    invoicingInvoicesSend: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description A key chosen by the client for this request: a repeated request with the same key and body returns the original response, the same key with another body is refused with 422. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                invoiceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @default null */
+                    recipients?: string[] | null;
+                    /** @default null */
+                    message?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description E-mail the confirmed document with its PDF, from the platform's sender, to one to ten recipients (the customer's invoicing e-mail when none are given), with an optional message of at most 2000 characters. The Idempotency-Key header is required. A draft is refused (409); without the mail module the answer is Invoicing.Send.NotAvailable (409), and the refusals of the PDF apply. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** Format: uuid */
+                        invoiceId: string;
+                        /** Format: date-time */
+                        sentAt: string;
+                        /** Format: uuid */
+                        sentBy: string;
+                        recipients: string[] | null;
+                        pdfSha256: string;
+                        status: string;
+                        failureReason: string | null;
+                    };
+                };
+            };
+            /** @description The request is malformed or fails validation, or a tenant is required. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing, invalid or expired credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The caller lacks the permission, the feature is off, or the tenant is suspended or does not match. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The resource does not exist or is not visible to the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description E-mail the confirmed document with its PDF, from the platform's sender, to one to ten recipients (the customer's invoicing e-mail when none are given), with an optional message of at most 2000 characters. The Idempotency-Key header is required. A draft is refused (409); without the mail module the answer is Invoicing.Send.NotAvailable (409), and the refusals of the PDF apply. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The Idempotency-Key was used with a different request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A request with the same Idempotency-Key is still being processed, or the service is unavailable; retry after the number of seconds in the Retry-After header. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6159,6 +6984,71 @@ export interface operations {
             };
         };
     };
+    invoicingInvoicesPdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoiceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The confirmed invoice as a PDF file made by the server, with what the printable page shows. A draft is refused (409); so is a character no font has (Invoicing.Pdf.CharacterNotSupported), and an application without the PDF package answers Invoicing.Pdf.NotAvailable (409). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request is malformed or fails validation, or a tenant is required. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing, invalid or expired credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The caller lacks the permission, the feature is off, or the tenant is suspended or does not match. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The resource does not exist or is not visible to the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The confirmed invoice as a PDF file made by the server, with what the printable page shows. A draft is refused (409); so is a character no font has (Invoicing.Pdf.CharacterNotSupported), and an application without the PDF package answers Invoicing.Pdf.NotAvailable (409). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     invoicingInvoicesPreview: {
         parameters: {
             query?: never;
@@ -6378,6 +7268,85 @@ export interface operations {
                         url: string;
                         /** Format: date-time */
                         expiresAt: string;
+                    };
+                };
+            };
+            /** @description The request is malformed or fails validation, or a tenant is required. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing, invalid or expired credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The caller lacks the permission, the feature is off, or the tenant is suspended or does not match. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The resource does not exist or is not visible to the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    invoicingInvoicesSendsList: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+                sort?: string;
+                includeTotal?: boolean;
+            };
+            header?: never;
+            path: {
+                invoiceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description When, by whom and to whom the invoice was sent, newest first, with the SHA-256 of the file and the status queued, sent or failed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            invoiceId: string;
+                            /** Format: date-time */
+                            sentAt: string;
+                            /** Format: uuid */
+                            sentBy: string;
+                            recipients: string[] | null;
+                            pdfSha256: string;
+                            status: string;
+                            failureReason: string | null;
+                        }[];
+                        nextCursor: string | null;
                     };
                 };
             };

@@ -20,6 +20,12 @@ Needs the backend `Eolent.Invoicing` with the same rules (discounts, instalments
 - The payment method of an invoice and of a seller is chosen from the ten methods of the PRD (I13). New message keys `invoicing.paymentMethod.cashOnDelivery`, `.voucher`, `.cheque`, `.virtualAsset`, `.offset` and `.other`.
 - Undoing the removal of a line with a typed total sends the total again.
 
+### Changed
+
+- A draft invoice is edited in one form with one **Save** (Ctrl+Enter, Cmd+Enter) that sends the header and all lines in one request (PRD I16). The lines are the kit's `LinesTable`, with its keys; the totals under them are the backend's preview of what is typed (PRD I17), and errors stand at their field and line. Saving and cancelling single lines, and the toast that adds a removed line again, are gone. A draft with input that is not saved cannot be confirmed, and leaving it asks first.
+- Needs the kit release that has `LinesTable`, and a backend with `POST /api/v1/invoices/actions/preview` and `lines` in the change of an invoice.
+- Message keys `invoicing.lines.add`, `removed`, `undo`, `restored` and `edit` are removed; `invoicing.actions.saveFirst` and `invoicing.field.discountAmount` are new.
+
 ## 0.2.0-alpha.20
 
 **Upgrade from `0.2.0-alpha.19`:** raise `@eolent/invoicing` to `0.2.0-alpha.20`, and use it with the backend `Eolent.Invoicing` `0.2.0-alpha.20`. The package is built and tested against the kit `0.2.0-alpha.20` (`@eolent/api-client`, `@eolent/core`, `@eolent/shell`, `@eolent/ui`), one version for all of Eolent (hub ADR 0024); the peer ranges are unchanged.

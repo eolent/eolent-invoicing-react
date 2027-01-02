@@ -97,20 +97,33 @@ export function asInvoiceBody(
   return body as JsonRequest<InvoicingPaths["/api/v1/invoices"]["post"]>;
 }
 
-/** The create body of an invoice line from the fields of a form. */
-export function asLineBody(
+/** A line of a draft as it is sent: with its `id` it changes that line, without one it is a new one. */
+export type DraftLineBody = NonNullable<
+  JsonRequest<InvoicingPaths["/api/v1/invoices/actions/preview"]["post"]>["lines"]
+>[number];
+
+/** What the preview of unsaved input takes: the body of a create, with the id of a saved invoice. */
+export function asPreviewBody(
   fields: Record<string, unknown>,
-): JsonRequest<InvoicingPaths["/api/v1/invoices/{invoiceId}/lines"]["post"]> {
+): JsonRequest<InvoicingPaths["/api/v1/invoices/actions/preview"]["post"]> {
   const body: unknown = fields;
-  return body as JsonRequest<InvoicingPaths["/api/v1/invoices/{invoiceId}/lines"]["post"]>;
+  return body as JsonRequest<InvoicingPaths["/api/v1/invoices/actions/preview"]["post"]>;
 }
 
-export function asLinePatch(
+/** The change of a draft, its header and the whole set of its lines (`lines` left out: they stay as they are). */
+export function asInvoicePatch(
   fields: Record<string, unknown>,
-): JsonRequest<InvoicingPaths["/api/v1/invoices/{invoiceId}/lines/{lineId}"]["patch"]> {
-  const body: unknown = fields;
-  return body as JsonRequest<InvoicingPaths["/api/v1/invoices/{invoiceId}/lines/{lineId}"]["patch"]>;
+): NonNullable<
+  InvoicingPaths["/api/v1/invoices/{invoiceId}"]["patch"]["requestBody"]
+>["content"]["application/merge-patch+json"] {
+  const patch: unknown = fields;
+  return patch as NonNullable<
+    InvoicingPaths["/api/v1/invoices/{invoiceId}"]["patch"]["requestBody"]
+  >["content"]["application/merge-patch+json"];
 }
+
+/** What the typed header and lines of a draft make, computed by the backend: null where it cannot be computed yet. */
+export type DraftPreviewResponse = JsonBody<InvoicingPaths["/api/v1/invoices/actions/preview"]["post"]>;
 
 /** The payment methods the backend knows; a value outside the list (a newer backend) is still shown, as it is, and kept when the form is saved. */
 export const paymentMethods = [

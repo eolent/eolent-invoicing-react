@@ -32,13 +32,8 @@ const messages: Readonly<Record<string, string>> = {
   "invoicing.field.quantity": "数量",
   "invoicing.field.taxRate": "VAT 税率",
   "invoicing.lines.title": "明細",
-  "invoicing.lines.add": "明細を追加",
   "invoicing.lines.remove": "削除",
   "invoicing.search.invoices": "請求書",
-  "invoicing.lines.removed": "明細を削除しました",
-  "invoicing.lines.undo": "元に戻す",
-  "invoicing.lines.restored": "明細を復元しました",
-  "invoicing.lines.edit": "明細を編集",
   "invoicing.lines.priceFromList":
     "顧客の価格表の価格が適用されます。入力した価格はこの価格に置き換えられます",
   "invoicing.lines.noPrice":
@@ -48,6 +43,7 @@ const messages: Readonly<Record<string, string>> = {
   "invoicing.actions.confirm": "確定して番号を取得",
   "invoicing.actions.delete": "下書きを削除",
   "invoicing.actions.confirmHint": "確定するには、明細を1行以上追加してください。",
+  "invoicing.actions.saveFirst": "確定する前に変更を保存してください。",
   "invoicing.lines.noProducts":
     "製品はまだありません。カタログの製品で追加するか、明細に説明を入力してください。",
   "invoicing.toast.confirmed": "請求書を確定しました",
@@ -170,6 +166,7 @@ const messages: Readonly<Record<string, string>> = {
   "invoicing.stale.detail": "レコードを開いた後に変更されたため、あなたの変更は保存されませんでした。",
   "invoicing.stale.reload": "最新版を読み込む",
   "invoicing.field.discount": "値引き (%)",
+  "invoicing.field.discountAmount": "値引額",
   "invoicing.field.documentDiscount": "請求書全体の値引き (%)",
   "invoicing.field.subtotal": "小計",
   "invoicing.field.outstanding": "未回収残高",
